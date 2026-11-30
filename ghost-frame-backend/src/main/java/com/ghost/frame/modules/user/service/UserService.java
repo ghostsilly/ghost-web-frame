@@ -9,6 +9,7 @@ import com.ghost.frame.modules.user.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ghost.frame.modules.user.vo.LoginRequestVO;
 import com.ghost.frame.modules.user.vo.UserPageVO;
+import com.ghost.frame.modules.user.vo.UserVO;
 import jakarta.validation.Valid;
 
 /**
@@ -27,4 +28,6 @@ public interface UserService extends IService<User> {
   LoginRequestVO refresh(@Valid RefreshRequestDTO refreshRequestDTO);
 
   PageResult<UserPageVO> pageUsers(@Valid UserPageDTO dto);
+
+  UserVO getByUserId(Long userId);
 }

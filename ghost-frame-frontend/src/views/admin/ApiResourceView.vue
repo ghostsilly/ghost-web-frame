@@ -7,6 +7,7 @@ import { apiStatusLabel, fieldLabel } from '../../constants/apiResource'
 const listLoading = ref(false)
 const scanLoading = ref(false)
 const applyLoading = ref(false)
+const scanVisible = ref(false)
 const resources = ref([])
 const diff = ref(null)
 
@@ -53,6 +54,7 @@ async function scan() {
     addedKeys.value = (data?.added ?? []).map((item, index) => rowKey(item, index))
     modifiedKeys.value = (data?.modified ?? []).map((item, index) => rowKey(item, index))
     removedKeys.value = []
+    scanVisible.value = true
   } finally {
     scanLoading.value = false
   }
@@ -100,7 +102,7 @@ async function apply() {
     .map((item) => item.id)
     .filter((id) => id != null)
   if (!inserts.length && !updates.length && !removeIds.length) {
-    ElMessage.warning('请先勾选要应用的差异')
+    ElMessage.warning('请先勾选要保存的接口')
     return
   }
   applyLoading.value = true
@@ -109,12 +111,14 @@ async function apply() {
     const skipped = result?.skipped ?? 0
     if (skipped > 0) {
       ElMessage.warning(`有 ${skipped} 条已过期被跳过，请重新扫描后再提交`)
+      await scan()
     } else {
       ElMessage.success(
         `新增 ${result?.inserted ?? 0}，更新 ${result?.updated ?? 0}，移除 ${result?.removed ?? 0}`,
       )
+      scanVisible.value = false
+      await loadList()
     }
-    await Promise.all([loadList(), scan()])
   } finally {
     applyLoading.value = false
   }
@@ -128,28 +132,32 @@ onMounted(loadList)
     <header class="page-head">
       <h1>功能管理</h1>
       <div class="actions">
-        <el-button :loading="scanLoading" @click="scan">扫描差异</el-button>
-        <el-button type="primary" :loading="applyLoading" :disabled="!diff" @click="apply">
-          应用勾选
-        </el-button>
+        <el-button :loading="scanLoading" @click="scan">扫描接口</el-button>
       </div>
     </header>
 
-    <el-card v-if="diff" shadow="never" class="block">
-      <template #header>
-        <span>
-          扫描于 {{ formatTime(diff.scanTime) }}，容器 {{ diff.scannedCount }}，库中
-          {{ diff.dbCount }}，一致 {{ diff.unchangedCount }}
+    <el-dialog v-model="scanVisible" class="scan-dialog" title="扫描接口" width="720px">
+      <div v-if="diff" class="scan-summary">
+        <span class="scan-time">扫描于 {{ formatTime(diff.scanTime) }}</span>
+        <span class="scan-stats">
+          <span><em>{{ diff.scannedCount }}</em>容器</span>
+          <span><em>{{ diff.dbCount }}</em>库中</span>
+          <span><em>{{ diff.unchangedCount }}</em>一致</span>
         </span>
-      </template>
+      </div>
 
-      <el-collapse>
-        <el-collapse-item name="added">
-          <template #title>新增（{{ added.length }}）</template>
+      <el-collapse v-if="diff" class="scan-collapse">
+        <el-collapse-item name="added" class="zone-added">
+          <template #title>
+            <span class="zone-title">
+              新增
+              <el-tag size="small" type="success" effect="plain" round>{{ added.length }}</el-tag>
+            </span>
+          </template>
           <el-checkbox
-            :model-value="added.length > 0 && addedKeys.length === added.length"
+            v-if="added.length"
+            :model-value="addedKeys.length === added.length"
             :indeterminate="addedKeys.length > 0 && addedKeys.length < added.length"
-            :disabled="!added.length"
             @change="(checked) => toggleAll('added', checked)"
           >
             全选
@@ -165,12 +173,17 @@ onMounted(loadList)
           <el-empty v-if="!added.length" description="无新增" />
         </el-collapse-item>
 
-        <el-collapse-item name="modified">
-          <template #title>修改（{{ modified.length }}）</template>
+        <el-collapse-item name="modified" class="zone-modified">
+          <template #title>
+            <span class="zone-title">
+              修改
+              <el-tag size="small" type="warning" effect="plain" round>{{ modified.length }}</el-tag>
+            </span>
+          </template>
           <el-checkbox
-            :model-value="modified.length > 0 && modifiedKeys.length === modified.length"
+            v-if="modified.length"
+            :model-value="modifiedKeys.length === modified.length"
             :indeterminate="modifiedKeys.length > 0 && modifiedKeys.length < modified.length"
-            :disabled="!modified.length"
             @change="(checked) => toggleAll('modified', checked)"
           >
             全选
@@ -191,12 +204,18 @@ onMounted(loadList)
           <el-empty v-if="!modified.length" description="无修改" />
         </el-collapse-item>
 
-        <el-collapse-item name="removed">
-          <template #title>删除（{{ removed.length }}，默认不勾选）</template>
+        <el-collapse-item name="removed" class="zone-removed">
+          <template #title>
+            <span class="zone-title">
+              删除
+              <el-tag size="small" type="danger" effect="plain" round>{{ removed.length }}</el-tag>
+              <span class="zone-hint">默认不勾选</span>
+            </span>
+          </template>
           <el-checkbox
-            :model-value="removed.length > 0 && removedKeys.length === removed.length"
+            v-if="removed.length"
+            :model-value="removedKeys.length === removed.length"
             :indeterminate="removedKeys.length > 0 && removedKeys.length < removed.length"
-            :disabled="!removed.length"
             @change="(checked) => toggleAll('removed', checked)"
           >
             全选
@@ -212,7 +231,11 @@ onMounted(loadList)
           <el-empty v-if="!removed.length" description="无删除" />
         </el-collapse-item>
       </el-collapse>
-    </el-card>
+      <template #footer>
+        <el-button @click="scanVisible = false">取消</el-button>
+        <el-button type="primary" :loading="applyLoading" @click="apply">保存接口</el-button>
+      </template>
+    </el-dialog>
 
     <el-card shadow="never">
       <template #header>
@@ -256,8 +279,44 @@ onMounted(loadList)
   gap: 8px;
 }
 
-.block {
-  margin-bottom: 16px;
+.scan-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.scan-stats {
+  display: flex;
+  gap: 16px;
+  color: var(--el-text-color-regular);
+}
+
+.scan-stats em {
+  margin-right: 4px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--el-color-primary);
+}
+
+.zone-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.zone-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--el-text-color-secondary);
 }
 
 .diff-row {
@@ -280,5 +339,85 @@ onMounted(loadList)
   list-style: none;
   color: var(--el-text-color-regular);
   font-size: 13px;
+}
+</style>
+
+<style>
+.scan-collapse {
+  border: none;
+}
+
+.scan-collapse .el-collapse-item {
+  margin-bottom: 10px;
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+}
+
+.scan-collapse .el-collapse-item:last-child {
+  margin-bottom: 0;
+}
+
+.scan-collapse .el-collapse-item__header {
+  height: 44px;
+  line-height: 44px;
+  border-bottom: none;
+  padding-left: 16px;
+}
+
+.scan-collapse .el-collapse-item__content {
+  padding: 4px 12px 12px 16px;
+}
+
+.scan-collapse .el-collapse-item.is-active > .el-collapse-item__header {
+  border-bottom: 1px solid var(--el-border-color-extra-light);
+}
+
+.scan-collapse .zone-added {
+  border-color: var(--el-color-success-light-7);
+}
+
+.scan-collapse .zone-added > .el-collapse-item__header,
+.scan-collapse .zone-added > .el-collapse-item__wrap {
+  background: var(--el-color-success-light-9);
+  box-shadow: inset 3px 0 0 var(--el-color-success);
+}
+
+.scan-collapse .zone-modified {
+  border-color: var(--el-color-warning-light-7);
+}
+
+.scan-collapse .zone-modified > .el-collapse-item__header,
+.scan-collapse .zone-modified > .el-collapse-item__wrap {
+  background: var(--el-color-warning-light-9);
+  box-shadow: inset 3px 0 0 var(--el-color-warning);
+}
+
+.scan-collapse .zone-removed {
+  border-color: var(--el-color-danger-light-7);
+}
+
+.scan-collapse .zone-removed > .el-collapse-item__header,
+.scan-collapse .zone-removed > .el-collapse-item__wrap {
+  background: var(--el-color-danger-light-9);
+  box-shadow: inset 3px 0 0 var(--el-color-danger);
+}
+
+.scan-collapse .el-collapse-item__wrap {
+  border-bottom: none;
+}
+
+.scan-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 70vh;
+  margin-top: 8vh;
+  overflow: hidden;
+}
+
+.scan-dialog .el-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 </style>

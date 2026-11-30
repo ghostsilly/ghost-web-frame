@@ -1,12 +1,16 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { pageUsers } from '../../api/user'
+import { ElMessage } from 'element-plus'
+import { getUser, pageUsers } from '../../api/user'
 import { roleLabel } from '../../constants/userRole'
 import { statusLabel } from '../../constants/userStatus'
 
 const loading = ref(false)
 const records = ref([])
 const total = ref(0)
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detail = ref(null)
 
 const query = reactive({
   pageNum: 1,
@@ -64,6 +68,20 @@ function onSizeChange(size) {
   load()
 }
 
+async function openDetail(row) {
+  detail.value = null
+  detailVisible.value = true
+  detailLoading.value = true
+  try {
+    detail.value = await getUser(row.id)
+  } catch (err) {
+    detailVisible.value = false
+    ElMessage.error(err.message || '获取用户详情失败')
+  } finally {
+    detailLoading.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -113,6 +131,11 @@ onMounted(load)
         <el-table-column label="更新时间" min-width="170">
           <template #default="{ row }">{{ formatTime(row.updatedTime) }}</template>
         </el-table-column>
+        <el-table-column label="操作" width="100" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="openDetail(row)">查看</el-button>
+          </template>
+        </el-table-column>
       </el-table>
 
       <div class="pager">
@@ -128,6 +151,24 @@ onMounted(load)
         />
       </div>
     </el-card>
+
+    <el-dialog v-model="detailVisible" title="用户详情" width="520px">
+      <div v-loading="detailLoading" class="detail-body">
+        <el-descriptions v-if="detail" :column="1" border>
+          <el-descriptions-item label="用户ID">{{ detail.id }}</el-descriptions-item>
+          <el-descriptions-item label="昵称">{{ detail.nickName }}</el-descriptions-item>
+          <el-descriptions-item label="用户名">{{ detail.username }}</el-descriptions-item>
+          <el-descriptions-item label="角色">{{ roleLabel(detail.role) }}</el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="detail.status === 'LOCKED' ? 'danger' : 'success'">
+              {{ statusLabel(detail.status) }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="更新时间">{{ formatTime(detail.updateTime) }}</el-descriptions-item>
+          <el-descriptions-item label="更新人">{{ detail.updateBy ?? '' }}</el-descriptions-item>
+        </el-descriptions>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -147,5 +188,9 @@ onMounted(load)
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+
+.detail-body {
+  min-height: 160px;
 }
 </style>

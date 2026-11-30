@@ -19,6 +19,7 @@ import com.ghost.frame.modules.user.service.UserService;
 import com.ghost.frame.modules.user.mapper.UserMapper;
 import com.ghost.frame.modules.user.vo.LoginRequestVO;
 import com.ghost.frame.modules.user.vo.UserPageVO;
+import com.ghost.frame.modules.user.vo.UserVO;
 import com.ghost.frame.security.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -168,6 +169,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     Page<UserPageVO> userPageVOPage = new Page<>(dto.getPageNum(), dto.getPageSize());
     Page<UserPageVO> userVOPage = userMapper.selectUserPage(userPageVOPage, dto);
     return PageResult.of(userVOPage);
+  }
+
+  @Override
+  public UserVO getByUserId(Long userId) {
+    User user = userMapper.selectById(userId);
+    if (ObjectUtil.isEmpty(user)){
+      throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+    }
+    if (user.getDeleted().equals(DeleteFlag.DELETED)){
+      throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+    }
+    return UserVO.toUserVO(user);
   }
 }
 
