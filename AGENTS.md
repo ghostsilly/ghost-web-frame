@@ -76,7 +76,7 @@ ghost-web-frame/
 │       │           ├── service/ApiResourceService.java (+ impl/ApiResourceServiceImpl.java)
 │       │           ├── entity/ApiResource.java
 │       │           ├── mapper/ApiResourceMapper.java     # @Mapper
-│       │           ├── dto/ApiResourceApplyDTO.java
+│       │           ├── dto/{ApiResourceApplyDTO, ApiResourcePageDTO}.java
 │       │           ├── vo/{ApiResourceDiffVO, ApiResourceDiffItemVO,
 │       │           │       ApiResourceApplyResultVO, FieldChangeVO}.java
 │       │           └── enums/{ApiResourceStatus, ApiResourceDiffType}.java
@@ -85,7 +85,7 @@ ghost-web-frame/
 │       │   ├── application-local.yml      # 本机私有（不入库）
 │       │   ├── application-local.yml.example
 │       │   ├── config/application-knife4j.yml
-│       │   └── com/ghost/frame/modules/user/mapper/UserMapper.xml  # 已与接口同包
+│       │   └── com/ghost/frame/modules/{user,api}/mapper/*.xml  # 已与接口同包
 │       └── test/java/com/ghost/frame/
 │           ├── GhostFrameBackendApplicationTest.java   # 注意文件名无 s
 │           ├── ApiResourceScannerTest.java             # @SpringBootTest，需连库
@@ -99,8 +99,12 @@ ghost-web-frame/
         ├── main.js / App.vue / style.css
         ├── api/request.js                 # axios + Bearer + 解包；401 或过期时先刷新再重放
         ├── api/auth.js                    # login / register / getMe / logout
+        ├── api/user.js                    # pageUsers / getUser
+        ├── api/apiResource.js             # scanDiff / applyDiff / listResources
         ├── components/PasswordInput.vue
         ├── constants/userRole.js         # UserRole 枚举名 → 中文
+        ├── constants/userStatus.js        # UserStatus 枚举名 → 中文
+        ├── constants/apiResource.js       # 接口状态、差异字段中文
         ├── layouts/AdminLayout.vue       # 管理后台顶栏、可折叠侧栏、返回前台、登出
         ├── router/index.js                # / /login /register /admin + beforeEach
         ├── stores/user.js                 # token 持久化与 login / register / fetchMe / logout
@@ -187,7 +191,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 - `MyMetaObjectHandler` 自动填充创建/更新的时间与操作人
 - 表结构只由 `data_table/` 手工维护（全量 `schema/`、增量 `migration/`）。不使用 Flyway，启动不自动建表或改表
 - `UserMapper.xml` 已放到 `resources/com/ghost/frame/modules/user/mapper/`，与 Mapper 接口同包
-- `MybatisPlusConfig` 注册 MySQL 分页插件。`GET /ghost/user/page` 用 Query 参数 `UserPageDTO`，返回 `Response<PageResult<UserPageVO>>`
+- `MybatisPlusConfig` 注册 MySQL 分页插件。`GET /ghost/user/page` 用 Query 参数 `UserPageDTO`，返回 `Response<PageResult<UserPageVO>>`。`GET /ghost/api-resource/list` 用 Query 参数 `ApiResourcePageDTO`，返回 `Response<PageResult<ApiResource>>`
 
 **接口资源池（阶段 7 第一块，2026-11-09）**
 
@@ -197,7 +201,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | --- | --- |
 | `POST /ghost/api-resource/scan-diff` | 扫描容器路由并与表比对，返回新增/修改/删除三类差异，**不写库** |
 | `POST /ghost/api-resource/apply` | 提交人工勾选的差异，**唯一写入口** |
-| `GET /ghost/api-resource/list` | 查询当前表内接口清单 |
+| `GET /ghost/api-resource/list` | 分页查询已入库接口。Query：`pageNum`、`pageSize`、`path`、`method`、`module`。返回 `PageResult` |
 
 - `ApiResourceScannerUtil` 通过 `applicationContext.getBean("requestMappingHandlerMapping", ...)` 按名取 bean 读路由。必须按名取：springdoc 也注册了 `springDocHandlerMapping`，按类型注入会 `NoUniqueBeanDefinitionException`
 - 只收录 `${api}` 前缀下的路由，`/v3/api-docs`、`/doc.html`、`/webjars`、`/error` 等框架端点自动排除
@@ -236,6 +240,8 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | `src/main.js` | `createApp(App).use(pinia).use(router).mount('#app')`，Pinia 在 Router 之前 |
 | `src/api/request.js` | `baseURL: '/ghost'`；带 `Authorization: Bearer`；业务码 200 解包 `data`。本地 access token 的 `exp` 已过、或接口返回 401，且存在 `ghost-refresh-token` 时，先调 `POST /auth/refresh` 再重放原请求。`skipAuthRedirect` 只禁止跳登录页 |
 | `src/api/auth.js` | `login` / `register` / `getMe` / `logout` |
+| `src/api/user.js` | `pageUsers` / `getUser` |
+| `src/api/apiResource.js` | `scanDiff` / `applyDiff` / `listResources`（列表走 Query 分页） |
 | `src/stores/user.js` | 两张票写入 `localStorage`；`login`、`register` 写入用户信息；`fetchMe` 合并 `/me`；`logout` 先调接口，无论成败都清本地 |
 | `src/router/index.js` | `/`、`/login`、`/register`、`/admin`。`beforeEach`：无 token 去登录；目标是首页时不带 `redirect`，避免管理员登录后被送回首页。已登录再进登录/注册时，`ADMIN` / `SUPER_ADMIN` 去 `/admin`，其余回首页 |
 | `src/components/PasswordInput.vue` | `toggleVisible` 在明文和圆点间切换，按钮为眼睛图标 |
@@ -245,8 +251,8 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | `src/views/HomeView.vue` | 展示昵称、用户名、角色；无 `userInfo` 或 access token 已过期时调 `fetchMe`，并按 `exp` 定时再拉一次以触发刷新；可进入管理后台；登出后回 `/login` |
 | `src/layouts/AdminLayout.vue` | 顶栏：折叠按钮、品牌、返回前台、用户菜单。`handleCommand` 只在 `logout` 时清登录态并去 `/login`。侧栏：首页、系统管理（用户管理、功能管理）。宽度 ≤ 768px 时默认收起，宽屏默认展开 |
 | `src/views/admin/DashboardView.vue` | `/admin` 默认页。页头「首页」加通栏个人信息（昵称、用户名、角色标签）。没有 `userInfo` 时拉 `/me`，失败则登出并回登录页 |
-| `src/views/admin/system/user/UserPageView.vue` | `/admin/users`。用户分页与详情 |
-| `src/views/admin/system/api-resource/ApiResourceView.vue` | `/admin/api-resources`。已入库接口列表，以及扫描差异后勾选保存 |
+| `src/views/admin/system/user/UserPageView.vue` | `/admin/users`。无页头标题。用户名、昵称、状态筛选，分页列表，弹窗看详情 |
+| `src/views/admin/system/api-resource/ApiResourceView.vue` | `/admin/api-resources`。无页头标题。路径、方法、模块筛选，分页表（方法、路径、模块、说明、状态）。「扫描接口」在筛选栏下方，差异弹窗分新增 / 修改 / 删除三区勾选后保存 |
 
 `ghost-frame-frontend/README.md` 仍是 Vite 默认模板，未定制。
 
@@ -313,10 +319,10 @@ views/admin/
 | 4 | 前端 Vite 壳 + axios 代理 | 已完成 |
 | 5 | 前端登录页 + 路由守卫 + 联调 | 已完成（2026-10-24 验收） |
 | 6 | 登出与刷新 Token、测试、日志、仓库补齐 | 已完成（2026-11-06 验收）。Token 刷新链路、`mvn test` 实测通过。表结构后改为 `data_table/` 手工维护 |
-| **7a** | **按业务模块重构分包 + 接口资源池** | **代码已落地，未单独验收**。分包、扫描/比对/应用三接口、去掉 `@MapperScan`、`UserMapper.xml` 同包、移除 Flyway 均已完成。2026-11-27 另增用户分页接口、MyBatis-Plus 分页插件、接口注解与 `apifox/ghost_frame.apifox.json` |
+| **7a** | **按业务模块重构分包 + 接口资源池** | **代码已落地，未单独验收**。分包、扫描/比对/应用、去掉 `@MapperScan`、Mapper XML 同包、移除 Flyway 均已完成。2026-11-27 另增用户分页。2026-11-30 `GET /api-resource/list` 改为分页，功能管理页接上筛选与分页 |
 | 7b | 权限模型：权限点、权限角色、用户关联 | 未开始 |
 | 7c | 接口级校验过滤器 + `SecurityConfig` 放行收紧 | 未开始 |
-| 7d | 前端权限：拉取权限集合、路由与菜单过滤 | 未开始。管理后台壳（`/admin`）已有，菜单未按权限过滤 |
+| 7d | 前端权限：拉取权限集合、路由与菜单过滤 | 未开始。管理后台壳、用户管理、功能管理（含扫描入库与分页列表）已有，菜单未按权限过滤 |
 
 进度以本表为准。不要再引用 2026-11-09 的工作区清单或提交号。
 
@@ -365,7 +371,7 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 - 统一响应是 `Response<T>`：`code`、`message`、`data`。成功时 `code = 200`，`message = 运行成功`。
 - 会出现在 JSON 里的公共字段也要有 `@Schema`，包括 `BaseEntity`、`PageResult`。
 - 枚举在 JSON 里是枚举名（如 `USER`、`NORMAL`、`EXISTS`），不是库里的 code。枚举类用 `@Schema` 写明每个名字的含义。
-- GET 的查询对象用 `@ParameterObject`，按 Query 传，不要写成 JSON Body。`GET /ghost/user/page` 的参数是 `UserPageDTO`。
+- GET 的查询对象用 `@ParameterObject`，按 Query 传，不要写成 JSON Body。`GET /ghost/user/page` 的参数是 `UserPageDTO`，`GET /ghost/api-resource/list` 的参数是 `ApiResourcePageDTO`。
 - 匿名接口在 `@Operation` 上写 `security = {}`：`POST /ghost/auth/login`、`/register`、`/refresh`。其余接口走 `OpenApiConfig` 的 Bearer Token。
 - 登出成功时 `data` 为 `null`，且不吊销已签发的 token。文档里不要写成 token 已失效。
 
@@ -425,7 +431,7 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 
 ### 4. 阶段 7d：前端配合
 
-- 接口资源管理页面：差异结果按新增/修改/删除三区展示，每区带全选框，**删除区默认不勾**（可能牵连已有权限配置）。修改区渲染「旧值 → 新值」对照。提交时拼成 `ApiResourceApplyDTO`；返回的 `skipped > 0` 说明数据已过期，提示重新扫描
+- 接口资源页的扫描弹窗、分页列表和筛选已经接上。差异仍按新增 / 修改 / 删除三区展示，每区带全选框，**删除区默认不勾**。修改区渲染「旧值 → 新值」。提交拼成 `ApiResourceApplyDTO`；`skipped > 0` 时提示重新扫描
 - 登录后拉取权限集合，路由守卫与菜单按权限过滤
 
 ### 5. 可与上述并行的补齐项

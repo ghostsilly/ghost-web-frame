@@ -84,7 +84,7 @@ access token 有效期 6 小时（`jwt.expiration-ms: 21600000`），refresh tok
 
 - `POST /ghost/api-resource/scan-diff`：扫描容器路由并与 `api_resource` 表比对，返回新增 / 修改 / 删除三类差异，**只读不写库**
 - `POST /ghost/api-resource/apply`：提交人工勾选的差异，**唯一写入口**
-- `GET /ghost/api-resource/list`：查询表内接口清单
+- `GET /ghost/api-resource/list`：分页查询已入库接口。参数走 Query（`pageNum`、`pageSize`、`path`、`method`、`module`），返回 `PageResult`
 
 用户（`modules/user`），需登录：
 
@@ -109,7 +109,7 @@ npm run dev
 
 登录态放在 `localStorage`：access token 键名 `ghost-token`，refresh token 键名 `ghost-refresh-token`。access token 过期或接口返回 401 时，前端会先调 `/ghost/auth/refresh`，再重放原来的请求。未登录访问首页会跳到登录页。
 
-前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出。侧栏有「首页」，以及「系统管理」下的「用户管理」（`/admin/users`）和「功能管理」（`/admin/api-resources`）。窗口窄于 768px 时侧栏默认收起。`ADMIN` 与 `SUPER_ADMIN` 登录后进入 `/admin`，普通用户进入首页；角色不参与接口鉴权，已登录的普通用户也能打开 `/admin`。
+前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出。侧栏有「首页」，以及「系统管理」下的「用户管理」（`/admin/users`）和「功能管理」（`/admin/api-resources`）。这两个页面没有单独的页头标题，筛选栏直接放在内容区。功能管理可按路径、方法、模块筛选并分页，扫描按钮在筛选栏下方。窗口窄于 768px 时侧栏默认收起。`ADMIN` 与 `SUPER_ADMIN` 登录后进入 `/admin`，普通用户进入首页；角色不参与接口鉴权，已登录的普通用户也能打开 `/admin`。
 
 管理后台的页面目录与侧栏同层：顶层菜单直接放在 `src/views/admin/`，分组菜单先建一级目录，每个菜单项再单独一个目录。
 

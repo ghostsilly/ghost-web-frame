@@ -436,7 +436,68 @@
                 "method": "get",
                 "path": "/api-resource/list",
                 "parameters": {
-                  "header": []
+                  "header": [],
+                  "query": [
+                    {
+                      "name": "pageNum",
+                      "required": false,
+                      "enable": true,
+                      "description": "当前页码",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "当前页码",
+                        "default": 1
+                      }
+                    },
+                    {
+                      "name": "pageSize",
+                      "required": false,
+                      "enable": true,
+                      "description": "每页大小",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "每页大小",
+                        "default": 20
+                      }
+                    },
+                    {
+                      "name": "path",
+                      "required": false,
+                      "enable": true,
+                      "description": "路径",
+                      "type": "string",
+                      "schema": {
+                        "type": "string",
+                        "description": "路径"
+                      }
+                    },
+                    {
+                      "name": "method",
+                      "required": false,
+                      "enable": true,
+                      "description": "方法",
+                      "type": "string",
+                      "schema": {
+                        "type": "string",
+                        "description": "方法"
+                      }
+                    },
+                    {
+                      "name": "module",
+                      "required": false,
+                      "enable": true,
+                      "description": "模块",
+                      "type": "string",
+                      "schema": {
+                        "type": "string",
+                        "description": "模块"
+                      }
+                    }
+                  ]
                 },
                 "auth": {},
                 "securityScheme": {},
@@ -474,7 +535,7 @@
                   "examples": [],
                   "oasExtensions": ""
                 },
-                "description": "查询当前表内接口清单",
+                "description": "Query 参数分页查询已入库接口，不是 JSON Body",
                 "tags": [],
                 "status": "released",
                 "serverId": "",
@@ -1371,12 +1432,12 @@
                   "name": "ApiResourceListResponse",
                   "displayName": "ApiResourceListResponse",
                   "id": "#/definitions/332526006",
-                  "description": "Response<List<ApiResource>>。GET /ghost/api-resource/list。",
+                  "description": "Response<PageResult<ApiResource>>。GET /ghost/api-resource/list。",
                   "schema": {
                     "jsonSchema": {
                       "$schema": "http://json-schema.org/draft-07/schema#",
                       "title": "ApiResourceListResponse",
-                      "description": "Response<List<ApiResource>>。GET /ghost/api-resource/list。",
+                      "description": "Response<PageResult<ApiResource>>。GET /ghost/api-resource/list。",
                       "type": "object",
                       "x-apifox-folder": "API资源管理模块/响应体",
                       "required": [
@@ -1395,10 +1456,36 @@
                           "example": "运行成功"
                         },
                         "data": {
-                          "type": "array",
-                          "description": "当前表内接口清单",
-                          "items": {
-                            "$ref": "#/definitions/332526008"
+                          "type": "object",
+                          "description": "分页数据",
+                          "properties": {
+                            "current": {
+                              "type": "integer",
+                              "format": "int64",
+                              "description": "当前页码"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "format": "int64",
+                              "description": "每页条数"
+                            },
+                            "total": {
+                              "type": "integer",
+                              "format": "int64",
+                              "description": "总记录数"
+                            },
+                            "pages": {
+                              "type": "integer",
+                              "format": "int64",
+                              "description": "总页数"
+                            },
+                            "records": {
+                              "type": "array",
+                              "description": "数据列表",
+                              "items": {
+                                "$ref": "#/definitions/332526008"
+                              }
+                            }
                           }
                         }
                       }
