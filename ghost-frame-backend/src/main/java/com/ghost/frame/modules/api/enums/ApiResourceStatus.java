@@ -1,5 +1,6 @@
 package com.ghost.frame.modules.api.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 
@@ -16,6 +17,7 @@ public enum ApiResourceStatus {
   /**
    * 状态码
    */
+  @EnumValue
   private final int code;
   /**
    * 状态描述

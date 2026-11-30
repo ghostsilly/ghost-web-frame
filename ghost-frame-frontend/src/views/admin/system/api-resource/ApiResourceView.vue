@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import './api-resource.css'
 import { applyDiff, listResources, scanDiff } from '../../../../api/apiResource'
@@ -10,7 +10,16 @@ const scanLoading = ref(false)
 const applyLoading = ref(false)
 const scanVisible = ref(false)
 const resources = ref([])
+const total = ref(0)
 const diff = ref(null)
+
+const query = reactive({
+  pageNum: 1,
+  pageSize: 10,
+  path: '',
+  method: '',
+  module: '',
+})
 
 const addedKeys = ref([])
 const modifiedKeys = ref([])
@@ -38,13 +47,61 @@ function displayValue(field, value) {
   return value ?? ''
 }
 
+const METHOD_TAG = {
+  GET: 'success',
+  POST: 'primary',
+  PUT: 'warning',
+  PATCH: 'warning',
+  DELETE: 'danger',
+}
+
+function methodTag(method) {
+  return METHOD_TAG[method] ?? 'info'
+}
+
 async function loadList() {
   listLoading.value = true
   try {
-    resources.value = (await listResources()) ?? []
+    const data = await listResources({
+      pageNum: query.pageNum,
+      pageSize: query.pageSize,
+      path: query.path || undefined,
+      method: query.method || undefined,
+      module: query.module || undefined,
+    })
+    resources.value = data?.records ?? []
+    total.value = Number(data?.total ?? 0)
+  } catch (err) {
+    resources.value = []
+    total.value = 0
+    ElMessage.error(err.message || '查询接口失败')
   } finally {
     listLoading.value = false
   }
+}
+
+function search() {
+  query.pageNum = 1
+  loadList()
+}
+
+function reset() {
+  query.path = ''
+  query.method = ''
+  query.module = ''
+  query.pageNum = 1
+  loadList()
+}
+
+function onPageChange(page) {
+  query.pageNum = page
+  loadList()
+}
+
+function onSizeChange(size) {
+  query.pageSize = size
+  query.pageNum = 1
+  loadList()
 }
 
 async function scan() {
@@ -130,13 +187,6 @@ onMounted(loadList)
 
 <template>
   <div class="api-page">
-    <header class="page-head">
-      <h1>功能管理</h1>
-      <div class="actions">
-        <el-button :loading="scanLoading" @click="scan">扫描接口</el-button>
-      </div>
-    </header>
-
     <el-dialog v-model="scanVisible" class="scan-dialog" title="扫描接口" width="720px">
       <div v-if="diff" class="scan-summary">
         <span class="scan-time">扫描于 {{ formatTime(diff.scanTime) }}</span>
@@ -239,45 +289,95 @@ onMounted(loadList)
     </el-dialog>
 
     <el-card shadow="never">
-      <template #header>
-        <span>已入库接口</span>
-      </template>
-      <el-table v-loading="listLoading" :data="resources" border>
-        <el-table-column prop="method" label="方法" width="90" />
-        <el-table-column prop="path" label="路径" min-width="220" />
-        <el-table-column prop="module" label="模块" width="140" />
-        <el-table-column prop="summary" label="说明" min-width="160" />
-        <el-table-column label="状态" width="140">
+      <el-form :inline="true" class="query-form" @submit.prevent="search">
+        <el-form-item label="路径">
+          <el-input v-model="query.path" clearable placeholder="路径" />
+        </el-form-item>
+        <el-form-item label="方法">
+          <el-select v-model="query.method" clearable placeholder="全部" style="width: 120px">
+            <el-option label="GET" value="GET" />
+            <el-option label="POST" value="POST" />
+            <el-option label="PUT" value="PUT" />
+            <el-option label="PATCH" value="PATCH" />
+            <el-option label="DELETE" value="DELETE" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="模块">
+          <el-input v-model="query.module" clearable placeholder="模块" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="search">查询</el-button>
+          <el-button @click="reset">重置</el-button>
+        </el-form-item>
+      </el-form>
+      <div class="scan-bar">
+        <el-button :loading="scanLoading" @click="scan">扫描接口</el-button>
+      </div>
+      <el-table
+        v-loading="listLoading"
+        class="resource-table"
+        :data="resources"
+        stripe
+        :empty-text="listLoading ? ' ' : '暂无已入库接口'"
+      >
+        <el-table-column label="方法" width="76" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.status === 'REMOVED' ? 'info' : 'success'">
+            <el-tag :type="methodTag(row.method)" size="small" effect="plain">
+              {{ row.method || 'ANY' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column
+          prop="path"
+          label="路径"
+          min-width="160"
+          class-name="path-cell"
+          show-overflow-tooltip
+        />
+        <el-table-column prop="module" label="模块" width="128" show-overflow-tooltip />
+        <el-table-column prop="summary" label="说明" min-width="120" show-overflow-tooltip />
+        <el-table-column label="状态" width="118">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'REMOVED' ? 'info' : 'success'" effect="light" round>
               {{ apiStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="remark" label="备注" min-width="120" />
       </el-table>
+      <div class="pager">
+        <el-pagination
+          background
+          layout="total, sizes, prev, pager, next"
+          :current-page="query.pageNum"
+          :page-size="query.pageSize"
+          :page-sizes="[10, 20, 50]"
+          :total="total"
+          @current-change="onPageChange"
+          @size-change="onSizeChange"
+        />
+      </div>
     </el-card>
   </div>
 </template>
 
 <style scoped>
-.page-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
+.query-form {
+  margin-bottom: 0;
 }
 
-.page-head h1 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
+.scan-bar {
+  margin-bottom: 12px;
 }
 
-.actions {
+.pager {
   display: flex;
-  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.resource-table :deep(.path-cell .cell) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
 }
 
 .scan-summary {

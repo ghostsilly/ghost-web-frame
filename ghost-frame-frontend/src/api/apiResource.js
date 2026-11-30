@@ -10,7 +10,7 @@ export function applyDiff(data) {
   return request.post('/api-resource/apply', data)
 }
 
-/** 当前表内接口清单：GET /ghost/api-resource/list */
-export function listResources() {
-  return request.get('/api-resource/list')
+/** 已入库接口分页：GET /ghost/api-resource/list，Query 参数 */
+export function listResources(params) {
+  return request.get('/api-resource/list', { params })
 }

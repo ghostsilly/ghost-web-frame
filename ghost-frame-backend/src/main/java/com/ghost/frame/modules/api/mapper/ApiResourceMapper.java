@@ -1,8 +1,11 @@
 package com.ghost.frame.modules.api.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.ghost.frame.modules.api.dto.ApiResourcePageDTO;
 import com.ghost.frame.modules.api.entity.ApiResource;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * API资源Mapper
@@ -10,4 +13,6 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface ApiResourceMapper extends BaseMapper<ApiResource> {
+  
+  Page<ApiResource> selectPageAll(Page<ApiResource> page,@Param("dto") ApiResourcePageDTO dto);
 }

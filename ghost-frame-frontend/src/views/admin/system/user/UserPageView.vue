@@ -87,10 +87,6 @@ onMounted(load)
 
 <template>
   <div class="user-page">
-    <header class="page-head">
-      <h1>用户管理</h1>
-    </header>
-
     <el-card shadow="never">
       <el-form :inline="true" @submit.prevent="search">
         <el-form-item label="用户名">
@@ -173,17 +169,6 @@ onMounted(load)
 </template>
 
 <style scoped>
-.page-head {
-  margin-bottom: 16px;
-}
-
-.page-head h1 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-
 .pager {
   display: flex;
   justify-content: flex-end;

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ghost.frame.modules.api.mapper.ApiResourceMapper">
+
+    <select id="selectPageAll" resultType="com.ghost.frame.modules.api.entity.ApiResource">
+        select * from api_resource
+        <where>
+            <if test="dto.path != null and dto.path != ''">
+                and path = #{dto.path}
+            </if>
+            <if test="dto.method != null and dto.method != ''">
+                and method = #{dto.method}
+            </if>
+            <if test="dto.module != null and dto.module != ''">
+                and module = #{dto.module}
+            </if>
+        </where>
+        order by updated_date desc
+    </select>
+</mapper>

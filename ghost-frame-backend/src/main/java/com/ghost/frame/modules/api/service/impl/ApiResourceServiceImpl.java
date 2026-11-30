@@ -2,8 +2,10 @@ package com.ghost.frame.modules.api.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ghost.frame.modules.api.dto.ApiResourceApplyDTO;
+import com.ghost.frame.modules.api.dto.ApiResourcePageDTO;
 import com.ghost.frame.modules.api.entity.ApiResource;
 import com.ghost.frame.modules.api.enums.ApiResourceDiffType;
 import com.ghost.frame.modules.api.enums.ApiResourceStatus;
@@ -13,6 +15,7 @@ import com.ghost.frame.modules.api.vo.ApiResourceApplyResultVO;
 import com.ghost.frame.modules.api.vo.ApiResourceDiffItemVO;
 import com.ghost.frame.modules.api.vo.ApiResourceDiffVO;
 import com.ghost.frame.modules.api.vo.FieldChangeVO;
+import com.ghost.frame.modules.common.entity.PageResult;
 import com.ghost.frame.modules.common.enums.DeleteFlag;
 import com.ghost.frame.utils.ApiResourceScannerUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -149,8 +152,10 @@ public class ApiResourceServiceImpl extends ServiceImpl<ApiResourceMapper, ApiRe
   }
 
   @Override
-  public List<ApiResource> listAll() {
-    return apiResourceMapper.selectList(null);
+  public PageResult<ApiResource> pageAll(ApiResourcePageDTO apiResourcePageDTO) {
+    Page<ApiResource> page = new Page<>(apiResourcePageDTO.getPageNum(), apiResourcePageDTO.getPageSize());
+    Page<ApiResource> apiResourcePage = apiResourceMapper.selectPageAll(page, apiResourcePageDTO);
+    return PageResult.of(apiResourcePage);
   }
 
   /** 

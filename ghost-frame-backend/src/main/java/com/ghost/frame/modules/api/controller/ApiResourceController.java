@@ -1,5 +1,7 @@
 package com.ghost.frame.modules.api.controller;
 
+import com.ghost.frame.modules.api.dto.ApiResourcePageDTO;
+import com.ghost.frame.modules.common.entity.PageResult;
 import com.ghost.frame.modules.common.entity.Response;
 import com.ghost.frame.modules.api.dto.ApiResourceApplyDTO;
 import com.ghost.frame.modules.api.entity.ApiResource;
@@ -11,13 +13,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 
 /**
  * API资源控制器
@@ -47,8 +49,8 @@ public class ApiResourceController extends BaseController {
 
   @Operation(summary = "查询接口资源列表")
   @GetMapping("/list")
-  public Response<List<ApiResource>> list() {
+  public Response<PageResult<ApiResource>> list(@ParameterObject ApiResourcePageDTO apiResourcePageDTO) {
     getUserId();
-    return Response.success(apiResourceService.listAll());
+    return Response.success(apiResourceService.pageAll(apiResourcePageDTO));
   }
 }
