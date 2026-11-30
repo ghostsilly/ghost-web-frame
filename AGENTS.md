@@ -104,7 +104,14 @@ ghost-web-frame/
         ├── layouts/AdminLayout.vue       # 管理后台顶栏、可折叠侧栏、返回前台、登出
         ├── router/index.js                # / /login /register /admin + beforeEach
         ├── stores/user.js                 # token 持久化与 login / register / fetchMe / logout
-        └── views/HomeView.vue、views/login/{LoginView, RegisterView}.vue、views/admin/DashboardView.vue
+        └── views/
+            ├── HomeView.vue
+            ├── login/{LoginView, RegisterView}.vue
+            └── admin/                         # 与侧栏菜单同层，见「前端代码规范 / 目录」
+                ├── DashboardView.vue          # 首页
+                └── system/                    # 系统管理
+                    ├── user/UserPageView.vue
+                    └── api-resource/ApiResourceView.vue
 ```
 
 access token 键名 `ghost-token`，refresh token 键名 `ghost-refresh-token`，都在 `localStorage`。
@@ -210,9 +217,8 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 ### 尚未实现
 
 - 权限模型本体：`permission`（权限点）、`permission_role`（权限角色）、用户与权限角色的关联表，以及接口级校验过滤器
-- 前端接口资源管理页面（三个 `/ghost/api-resource/**` 接口目前无 UI）。用户分页接口同样无页面
 - **服务端 token 吊销**：登出不使已签发的票失效，两张票在各自过期前仍可用
-- 前端工程化：无 ESLint / Prettier、无前端单元测试。UI 已选用 Element Plus，管理后台目前只有壳和仪表盘
+- 前端工程化：无 ESLint / Prettier、无前端单元测试。UI 已选用 Element Plus。管理后台已有首页、用户管理、功能管理，菜单尚未按权限过滤
 
 ---
 
@@ -237,8 +243,10 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | `src/views/login/RegisterView.vue` | 字段顺序：昵称、用户名、密码、确认密码。两个密码框用 `PasswordInput`；校验与 `RegisterRequestDTO` 对齐；成功后自动登录 |
 | `src/constants/userRole.js` | `roleLabel` 把 `USER` / `ADMIN` / `SUPER_ADMIN` 转成中文。首页与管理后台共用 |
 | `src/views/HomeView.vue` | 展示昵称、用户名、角色；无 `userInfo` 或 access token 已过期时调 `fetchMe`，并按 `exp` 定时再拉一次以触发刷新；可进入管理后台；登出后回 `/login` |
-| `src/layouts/AdminLayout.vue` | 顶栏：折叠按钮、品牌、返回前台、用户菜单。`handleCommand` 只在 `logout` 时清登录态并去 `/login`。侧栏目前只有「首页」。宽度 ≤ 768px 时默认收起，宽屏默认展开 |
+| `src/layouts/AdminLayout.vue` | 顶栏：折叠按钮、品牌、返回前台、用户菜单。`handleCommand` 只在 `logout` 时清登录态并去 `/login`。侧栏：首页、系统管理（用户管理、功能管理）。宽度 ≤ 768px 时默认收起，宽屏默认展开 |
 | `src/views/admin/DashboardView.vue` | `/admin` 默认页。页头「首页」加通栏个人信息（昵称、用户名、角色标签）。没有 `userInfo` 时拉 `/me`，失败则登出并回登录页 |
+| `src/views/admin/system/user/UserPageView.vue` | `/admin/users`。用户分页与详情 |
+| `src/views/admin/system/api-resource/ApiResourceView.vue` | `/admin/api-resources`。已入库接口列表，以及扫描差异后勾选保存 |
 
 `ghost-frame-frontend/README.md` 仍是 Vite 默认模板，未定制。
 
@@ -261,6 +269,16 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 ### 目录
 
 - `api/` 请求，`stores/` Pinia，`router/` 路由，`layouts/` 只放壳，`views/` 按路由分（`login/`、`admin/`），`components/` 可复用组件，`constants/` 枚举文案。
+- 管理后台页面目录与侧栏菜单同层。侧栏顶层的一项（如首页）直接放在 `views/admin/`。有子菜单的分组先建一级目录，每个菜单项再单独建一个目录，页面文件放进该项目录，不要把多个菜单页平铺在同一层。目录名用英文，与菜单中文对应，例如：
+
+```text
+views/admin/
+├── DashboardView.vue                 # 首页
+└── system/                           # 系统管理
+    ├── user/UserPageView.vue         # 用户管理
+    └── api-resource/ApiResourceView.vue  # 功能管理
+```
+
 - 一个 `.vue` 文件只放一个组件。组件文件 PascalCase。路由页面放 `views`，不要把页面塞进 `components`。
 - 还没有第二处复用前，不新建 `composables/`、`utils/`。
 

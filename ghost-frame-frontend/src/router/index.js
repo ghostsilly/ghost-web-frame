@@ -32,12 +32,12 @@ const routes = [
             {
                 path: 'users',
                 name: 'admin-users',
-                component: () => import('../views/admin/UserPageView.vue'),
+                component: () => import('../views/admin/system/user/UserPageView.vue'),
             },
             {
                 path: 'api-resources',
                 name: 'admin-api-resources',
-                component: () => import('../views/admin/ApiResourceView.vue'),
+                component: () => import('../views/admin/system/api-resource/ApiResourceView.vue'),
             },
         ],
     },

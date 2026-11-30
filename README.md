@@ -109,7 +109,17 @@ npm run dev
 
 登录态放在 `localStorage`：access token 键名 `ghost-token`，refresh token 键名 `ghost-refresh-token`。access token 过期或接口返回 401 时，前端会先调 `/ghost/auth/refresh`，再重放原来的请求。未登录访问首页会跳到登录页。
 
-前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出；侧栏目前只有「首页」；首页展示当前用户的昵称、用户名和角色。窗口窄于 768px 时侧栏默认收起。`ADMIN` 与 `SUPER_ADMIN` 登录后进入 `/admin`，普通用户进入首页；角色不参与接口鉴权，已登录的普通用户也能打开 `/admin`。接口资源管理和用户分页尚无界面，可直接调接口，或用 knife4j、Apifox 调试。
+前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出。侧栏有「首页」，以及「系统管理」下的「用户管理」（`/admin/users`）和「功能管理」（`/admin/api-resources`）。窗口窄于 768px 时侧栏默认收起。`ADMIN` 与 `SUPER_ADMIN` 登录后进入 `/admin`，普通用户进入首页；角色不参与接口鉴权，已登录的普通用户也能打开 `/admin`。
+
+管理后台的页面目录与侧栏同层：顶层菜单直接放在 `src/views/admin/`，分组菜单先建一级目录，每个菜单项再单独一个目录。
+
+```text
+src/views/admin/
+├── DashboardView.vue                      # 首页
+└── system/                                # 系统管理
+    ├── user/UserPageView.vue              # 用户管理
+    └── api-resource/ApiResourceView.vue   # 功能管理
+```
 
 角色枚举名不直接展示，中文在 `src/constants/userRole.js`。写前端时的目录、格式和请求约定见 `AGENTS.md` 的「前端代码规范」。要点：
 
@@ -117,6 +127,7 @@ npm run dev
 - 请求只走 `src/api/request.js`，登录态只通过 `src/stores/user.js` 读写
 - 新代码 2 空格、单引号、不加分号。`router/index.js`、`stores/user.js`、`api/request.js` 仍是旧格式，改到哪个文件再对齐哪个文件
 - 登录、注册保持现有原生表单。管理后台和以后的新页面用 Element Plus
+- 新的后台菜单页按侧栏层级建目录：分组一个文件夹，菜单项再单独一个文件夹，不要平铺在 `views/admin/` 下
 - 尚无 ESLint / Prettier。`ghost-frame-frontend/README.md` 仍是 Vite 默认模板
 
 ## 联调顺序
