@@ -16,6 +16,7 @@
             <if test="dto.module != null and dto.module != ''">
                 and module = #{dto.module}
             </if>
+            and deleted = 0
         </where>
         order by updated_date desc
     </select>

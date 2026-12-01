@@ -71,6 +71,7 @@
             <if test="dto.status != null and dto.status != ''">
                 status = #{dto.status}
             </if>
+            and deleted = 0
         </where>
         order by updated_date desc
     </select>

@@ -29,8 +29,10 @@ com.ghost.frame
 ├── utils/       ApiResourceScannerUtil（只读扫描容器路由）
 └── modules/
     ├── common/  跨模块共享：Response、PageResult、BaseController、BaseEntity、DeleteFlag
-    ├── user/    用户与鉴权：controller / service / entity / mapper / dto / vo / enums
-    └── api/     接口资源池：controller / service / entity / mapper / dto / vo / enums
+    ├── user/        用户与鉴权：controller / service / entity / mapper / dto / vo / enums
+    ├── api/         接口资源池：controller / service / entity / mapper / dto / vo / enums
+    ├── menu/        菜单：分页、新增。另有 MenuApi 实体，尚无接口
+    └── permission/  权限角色：实体与 Mapper 已有，控制器无接口
 ```
 
 新增业务时在 `modules/` 下新建模块子包，不要把类直接散落在 `modules/` 下。
@@ -46,7 +48,14 @@ com.ghost.frame
 | 表 | 全量脚本 | 说明 |
 | --- | --- | --- |
 | `user` | `ghost-frame-backend/data_table/schema/user.sql` | 用户与鉴权 |
-| `api_resource` | `ghost-frame-backend/data_table/schema/api_resource.sql` | 接口资源池，供后续权限配置选用 |
+| `api_resource` | `ghost-frame-backend/data_table/schema/api_resource.sql` | 接口资源池 |
+| `menu` | `ghost-frame-backend/data_table/schema/menu.sql` | 菜单。类型 `DIR` / `PAGE` / `BUTTON` |
+| `menu_api` | `ghost-frame-backend/data_table/schema/menu_api.sql` | 菜单与接口资源 |
+| `permission_role` | `ghost-frame-backend/data_table/schema/permission_role.sql` | 权限角色，与账号类型 `UserRole` 分开 |
+| `permission_role_menu` | `ghost-frame-backend/data_table/schema/permission_role_menu.sql` | 权限角色与菜单 |
+| `user_permission_role` | `ghost-frame-backend/data_table/schema/user_permission_role.sql` | 用户与权限角色 |
+
+已有库不要重跑全量脚本，补执行 `data_table/migration/2026/12/01/` 下的五份建表增量。
 
 `data_table/` 是唯一的表结构来源（全量 `schema/` + 按日期分目录的增量 `migration/`），规范见 `ghost-frame-backend/data_table/README.md`。改表时同步全量脚本，并另写一份增量脚本供已有库执行。
 
@@ -90,11 +99,18 @@ access token 有效期 6 小时（`jwt.expiration-ms: 21600000`），refresh tok
 
 - `GET /ghost/user/page`：分页查询用户。参数走 Query（`pageNum`、`pageSize`、`username`、`nickname`、`status`），不是 JSON Body。返回 `PageResult`（`current`、`size`、`total`、`pages`、`records`）
 
-Apifox 只维护 `ghost-frame-backend/apifox/ghost_frame.apifox.json`。导入时环境地址是 `http://localhost:10583/ghost`，文件里的路径不再重复 `/ghost`。
+菜单（`modules/menu`），需登录：
+
+- `GET /ghost/menu/page`：分页查询菜单。Query：`pageNum`（默认 1）、`pageSize`（默认 10）、`menuName`。返回 `PageResult<Menu>`
+- `POST /ghost/menu/save`：新增菜单。请求体是 `Menu`。`name`、`type`、`status` 必填。`type` 取 `DIR` / `PAGE` / `BUTTON`，`status` 取 `ENABLED` / `DISABLED`。同一父节点下名称不能重复。成功时 `data` 为「添加菜单成功」
+
+权限角色（`modules/permission`）只有实体和空控制器，还没有可调用的接口。
+
+Apifox 只维护 `ghost-frame-backend/apifox/ghost_frame.apifox.json`。导入时环境地址是 `http://localhost:10583/ghost`，文件里的路径不再重复 `/ghost`。菜单的两个接口在「菜单管理」目录，模型在「菜单模块」。
 
 扫描只收录 `/ghost` 前缀下的路由，`/v3/api-docs`、`/doc.html`、`/webjars`、`/error` 等框架端点自动排除。表里的「删除」只把 `status` 置为 0，不物理删除记录——后续权限表要按 `id` 引用这张表。`remark` 字段由人工维护，扫描同步不会覆盖它。
 
-`UserRole` 只表示账号类型，不参与接口鉴权。公开接口以外的请求都要求已登录。接口级权限体系尚在建设中。
+`UserRole` 只表示账号类型，不参与接口鉴权。公开接口以外的请求都要求已登录。菜单和权限角色的表已经建好，接口级校验还没有。
 
 ## 前端
 
@@ -142,7 +158,9 @@ src/views/admin/
 
 阶段 0–6 已完成并验收（鉴权闭环、Token 刷新、测试、仓库补齐）。表结构只由 `data_table/` 手工维护，启动不再执行迁移。
 
-阶段 7a 的代码已落地、尚未单独验收：按业务模块分包、接口资源池三接口、用户分页、Apifox 导入文件、Element Plus 管理后台（顶栏、可折叠侧栏、个人信息首页）。下一步是权限模型（阶段 7b），还没有权限表和接口级校验。接口资源管理页面也还没有。
+阶段 7a 的代码已落地、尚未单独验收：按业务模块分包、接口资源池三接口、用户分页、Apifox 导入文件、Element Plus 管理后台（首页、用户管理、功能管理）。
+
+阶段 7b 进行中：菜单、菜单与接口、权限角色、角色菜单、用户角色五张表已有脚本。菜单提供分页和新增。权限角色还没有接口。管理后台还没有菜单管理页，也还没有按权限过滤菜单。接口级校验（阶段 7c）未开始。
 
 ## 开发约定
 

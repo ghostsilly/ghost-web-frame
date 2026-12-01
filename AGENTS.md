@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 后端 | Java 17 + Spring Boot 3.5.16 + Maven | 已接入 Web / Validation / Security |
 | 前端 | Vue 3 + Vite + Element Plus 2.14 | 登录 / 注册 / 首页、管理后台壳、axios、Pinia、路由守卫已落地 |
-| 数据库 | MySQL + MyBatis-Plus 3.5.9 | 已接入，`user`、`api_resource` 两张表 |
+| 数据库 | MySQL + MyBatis-Plus 3.5.9 | 已接入。`user`、`api_resource` 已用。`menu`、`menu_api`、`permission_role`、`permission_role_menu`、`user_permission_role` 的全量与增量脚本已入库，需手工执行 |
 | 鉴权 | JWT（jjwt 0.12.6）+ Spring Security | 已接入过滤器与登录态；接口只区分是否已登录 |
 | 接口文档 | knife4j 4.5.0 + springdoc-openapi 2.7.0 | 已接入 |
 | 工具库 | Hutool 5.8.47、Lombok | 已引入 |
@@ -34,9 +34,15 @@ ghost-web-frame/
 │   │   ├── README.md
 │   │   ├── schema/
 │   │   │   ├── user.sql                   # user 表全量建表
-│   │   │   └── api_resource.sql           # api_resource 表全量建表
+│   │   │   ├── api_resource.sql           # api_resource 表全量建表
+│   │   │   ├── menu.sql                   # menu 表全量建表
+│   │   │   ├── menu_api.sql               # menu_api 表全量建表
+│   │   │   ├── permission_role.sql        # permission_role 表全量建表
+│   │   │   ├── permission_role_menu.sql   # permission_role_menu 表全量建表
+│   │   │   └── user_permission_role.sql   # user_permission_role 表全量建表
 │   │   └── migration/
-│   │       └── 2026/11/06/user_add_remark.sql   # 首个增量脚本实例
+│   │       ├── 2026/11/06/user_add_remark.sql   # 首个增量脚本实例
+│   │       └── 2026/12/01/                  # create_menu、create_menu_api、create_permission_role、create_permission_role_menu、create_user_permission_role
 │   └── src/
 │       ├── main/java/com/ghost/frame/
 │       │   ├── GhostFrameBackendApplication.java   # 无 @MapperScan，靠 @Mapper 自动扫描
@@ -71,7 +77,7 @@ ghost-web-frame/
 │       │       │   ├── dto/{LoginRequestDTO, RegisterRequestDTO, RefreshRequestDTO, UserPageDTO}.java
 │       │       │   ├── vo/{LoginRequestVO, UserPageVO}.java
 │       │       │   └── enums/{UserRole, UserStatus}.java
-│       │       └── api/                   # 接口资源池（阶段 7 第一块）
+│       │       ├── api/                   # 接口资源池（阶段 7 第一块）
 │       │           ├── controller/ApiResourceController.java
 │       │           ├── service/ApiResourceService.java (+ impl/ApiResourceServiceImpl.java)
 │       │           ├── entity/ApiResource.java
@@ -80,12 +86,25 @@ ghost-web-frame/
 │       │           ├── vo/{ApiResourceDiffVO, ApiResourceDiffItemVO,
 │       │           │       ApiResourceApplyResultVO, FieldChangeVO}.java
 │       │           └── enums/{ApiResourceStatus, ApiResourceDiffType}.java
+│       │       ├── menu/                  # 菜单（阶段 7b）
+│       │       │   ├── controller/MenuController.java   # GET /menu/page、POST /menu/save
+│       │       │   ├── service/MenuService.java (+ impl/MenuServiceImpl.java)
+│       │       │   ├── entity/{Menu, MenuApi}.java
+│       │       │   ├── mapper/{MenuMapper, MenuApiMapper}.java   # @Mapper
+│       │       │   └── enums/{MenuType, MenuStatus, MenuErrorCode}.java
+│       │       └── permission/            # 权限角色。控制器无接口
+│       │           ├── controller/PermissionRoleController.java
+│       │           ├── service/PermissionRoleService.java (+ impl)
+│       │           ├── entity/{PermissionRole, PermissionRoleMenu, UserPermissionRole}.java
+│       │           ├── mapper/{PermissionRoleMapper, PermissionRoleMenuMapper,
+│       │           │           UserPermissionRoleMapper}.java
+│       │           └── enums/PermissionRoleStatus.java
 │       ├── main/resources/
 │       │   ├── application.yml            # profile=local、api: /ghost、端口 10583
 │       │   ├── application-local.yml      # 本机私有（不入库）
 │       │   ├── application-local.yml.example
 │       │   ├── config/application-knife4j.yml
-│       │   └── com/ghost/frame/modules/{user,api}/mapper/*.xml  # 已与接口同包
+│       │   └── com/ghost/frame/modules/{user,api,menu}/mapper/*.xml  # 已与接口同包
 │       └── test/java/com/ghost/frame/
 │           ├── GhostFrameBackendApplicationTest.java   # 注意文件名无 s
 │           ├── ApiResourceScannerTest.java             # @SpringBootTest，需连库
@@ -139,7 +158,9 @@ com.ghost.frame
     │   ├── entity/{BaseEntity, Response, PageResult}
     │   └── enums/DeleteFlag
     ├── user/    # {controller, service(+impl), entity, mapper, dto, vo, enums}
-    └── api/     # {controller, service(+impl), entity, mapper, dto, vo, enums}
+    ├── api/     # {controller, service(+impl), entity, mapper, dto, vo, enums}
+    ├── menu/    # 菜单、菜单与接口关联。已有分页和新增
+    └── permission/  # 权限角色、角色-菜单、用户-角色。实体与 Mapper 已有，无对外接口
 ```
 
 新增业务时**在 `modules/` 下新建模块子包**，模块内按层组织，不要把类直接散落在 `modules/` 下。
@@ -191,7 +212,28 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 - `MyMetaObjectHandler` 自动填充创建/更新的时间与操作人
 - 表结构只由 `data_table/` 手工维护（全量 `schema/`、增量 `migration/`）。不使用 Flyway，启动不自动建表或改表
 - `UserMapper.xml` 已放到 `resources/com/ghost/frame/modules/user/mapper/`，与 Mapper 接口同包
-- `MybatisPlusConfig` 注册 MySQL 分页插件。`GET /ghost/user/page` 用 Query 参数 `UserPageDTO`，返回 `Response<PageResult<UserPageVO>>`。`GET /ghost/api-resource/list` 用 Query 参数 `ApiResourcePageDTO`，返回 `Response<PageResult<ApiResource>>`
+- `MybatisPlusConfig` 注册 MySQL 分页插件。`GET /ghost/user/page` 用 Query 参数 `UserPageDTO`，返回 `Response<PageResult<UserPageVO>>`。`GET /ghost/api-resource/list` 用 Query 参数 `ApiResourcePageDTO`，返回 `Response<PageResult<ApiResource>>`。`GET /ghost/menu/page` 的 Query 是 `pageNum`、`pageSize`、`menuName`，返回 `Response<PageResult<Menu>>`
+
+**菜单与权限角色（阶段 7b，2026-12-01 起）**
+
+模型已按菜单落地，不再单开「权限点」表。`UserRole` 仍只表示账号类型。
+
+| 表 | 作用 |
+| --- | --- |
+| `menu` | 菜单。`type`：`DIR` 目录 / `PAGE` 页面 / `BUTTON` 按钮。`parent_id` 空为根。`route_name` 对齐前端路由 `name`，目录和按钮为空。`status`：1 启用 / 0 停用 |
+| `menu_api` | 菜单与 `api_resource` 多对多。冗余 `menu_name`、`path`、`method`。唯一键 `menu_id + api_resource_id` |
+| `permission_role` | 权限角色。`code` 唯一。`status`：1 启用 / 0 停用 |
+| `permission_role_menu` | 角色与菜单多对多。冗余 `role_code`、`menu_name`、`menu_type`、`route_name` |
+| `user_permission_role` | 用户与权限角色多对多。冗余 `username`、`role_code`、`role_name` |
+
+已有接口，都要登录：
+
+| 接口 | 作用 |
+| --- | --- |
+| `GET /ghost/menu/page` | Query：`pageNum`（默认 1）、`pageSize`（默认 10）、`menuName`。返回 `PageResult<Menu>`。JSON 里 `type` 为 `DIR` / `PAGE` / `BUTTON`，`status` 为 `ENABLED` / `DISABLED` |
+| `POST /ghost/menu/save` | 请求体是 `Menu`。`name`、`type`、`status` 必填。同一父节点下名称不能重复。成功时 `data` 为「添加菜单成功」 |
+
+`PermissionRoleController` 映射在 `${api}/permission-role`，没有方法，不对外提供接口。`menu_api` 也还没有读写接口。运行时改归属后如何立即生效（缓存或重启）尚未实现。
 
 **接口资源池（阶段 7 第一块，2026-11-09）**
 
@@ -220,7 +262,8 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 
 ### 尚未实现
 
-- 权限模型本体：`permission`（权限点）、`permission_role`（权限角色）、用户与权限角色的关联表，以及接口级校验过滤器
+- 菜单的修改、删除，以及菜单与接口、权限角色、角色菜单、用户角色的读写接口
+- 接口级校验过滤器。运行时改了菜单或角色后，服务如何立即感知尚未定
 - **服务端 token 吊销**：登出不使已签发的票失效，两张票在各自过期前仍可用
 - 前端工程化：无 ESLint / Prettier、无前端单元测试。UI 已选用 Element Plus。管理后台已有首页、用户管理、功能管理，菜单尚未按权限过滤
 
@@ -320,7 +363,7 @@ views/admin/
 | 5 | 前端登录页 + 路由守卫 + 联调 | 已完成（2026-10-24 验收） |
 | 6 | 登出与刷新 Token、测试、日志、仓库补齐 | 已完成（2026-11-06 验收）。Token 刷新链路、`mvn test` 实测通过。表结构后改为 `data_table/` 手工维护 |
 | **7a** | **按业务模块重构分包 + 接口资源池** | **代码已落地，未单独验收**。分包、扫描/比对/应用、去掉 `@MapperScan`、Mapper XML 同包、移除 Flyway 均已完成。2026-11-27 另增用户分页。2026-11-30 `GET /api-resource/list` 改为分页，功能管理页接上筛选与分页 |
-| 7b | 权限模型：权限点、权限角色、用户关联 | 未开始 |
+| **7b** | **菜单 + 权限角色** | **进行中（2026-12-01）**。五张表的全量与增量脚本、实体和 Mapper 已入库。菜单有分页和新增。权限角色控制器为空。无菜单管理页，无接口级校验 |
 | 7c | 接口级校验过滤器 + `SecurityConfig` 放行收紧 | 未开始 |
 | 7d | 前端权限：拉取权限集合、路由与菜单过滤 | 未开始。管理后台壳、用户管理、功能管理（含扫描入库与分页列表）已有，菜单未按权限过滤 |
 
@@ -334,9 +377,9 @@ views/admin/
 
 1. **`mapper-locations` 已改为斜杠通配** `classpath*:com/ghost/frame/modules/**/mapper/*.xml`。`UserMapper.xml` 与接口同包。
 
-2. **不再使用 Flyway。** 空库启动不会建表。新环境需手工执行 `data_table/schema/` 下的全量脚本（`user.sql`、`api_resource.sql`）。已有库若缺列或表，执行 `data_table/migration/` 中对应增量脚本。库里残留的 `flyway_schema_history` 可手工删除，应用不再读写它。
+2. **不再使用 Flyway。** 空库启动不会建表。新环境需手工执行 `data_table/schema/` 下的全量脚本：`user.sql`、`api_resource.sql`、`menu.sql`、`menu_api.sql`、`permission_role.sql`、`permission_role_menu.sql`、`user_permission_role.sql`。已有库执行 `data_table/migration/` 中尚未跑过的增量。库里残留的 `flyway_schema_history` 可手工删除，应用不再读写它。
 
-3. **`data_table/README.md` 里的 `BaseEntity` 包路径可能仍过期。** 实际类在 `com.ghost.frame.modules.common.entity.BaseEntity`。公共字段应含 `remark`。
+3. **`data_table/README.md` 的公共字段表已对齐 `BaseEntity`（含 `remark`）。** 该文件开头的目录示例仍只列出 `user.sql`，以 `schema/` 下的实际文件为准。
 
 ### B. 既有约定与隐患
 
@@ -354,9 +397,10 @@ views/admin/
 
 ### C. 代码风格
 
-16. **`UserServiceImpl` 与 `ApiResourceServiceImpl` 存在重复依赖**：两者都 `extends ServiceImpl<XxxMapper, XxxEntity>`（父类已持有 `baseMapper`），又额外 `@Autowired` 注入了同一个 Mapper。功能正常，但可直接用父类的 `getBaseMapper()` 去掉冗余字段。
+16. **`UserServiceImpl`、`ApiResourceServiceImpl`、`MenuServiceImpl` 存在重复依赖**：都 `extends ServiceImpl<XxxMapper, XxxEntity>`（父类已持有 `baseMapper`），又额外注入了同一个 Mapper。功能正常，可直接用父类的 `getBaseMapper()` 去掉冗余字段。
 17. **`@RequiredArgsConstructor` 与 `@Value` 的配合**：`ApiResourceScannerUtil` 的 `apiPrefix` 字段刻意**不加 `final`**。加了它会变成构造器参数，而 Lombok 默认不把字段上的 `@Value` 复制到构造器参数，结果占位符不解析、启动报 `Could not resolve placeholder 'api'`。
 18. **`@Qualifier` 在 `@RequiredArgsConstructor` 下默认失效**：Lombok 不会把它复制到构造器参数。若要用，需在 `ghost-frame-backend/` 根加 `lombok.config`：`lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier`。目前项目未加该文件，按名取 bean 的写法不依赖它。
+19. **`MenuMapper.xml` 与表字段不一致。** `selectPageMenu` 写了 `menu_name`、`update_time`，表字段是 `name`、`updated_date`，分页查询会 SQL 报错。`selectByName` 在 `parentId` 为空时不加父节点条件。`saveMenu` 抛的是 `IllegalArgumentException`，`GlobalExceptionHandler` 按普通异常返回 `code = 500`，`MenuErrorCode` 上的 400 / 404 不会进入响应。
 
 ---
 
@@ -371,14 +415,14 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 - 统一响应是 `Response<T>`：`code`、`message`、`data`。成功时 `code = 200`，`message = 运行成功`。
 - 会出现在 JSON 里的公共字段也要有 `@Schema`，包括 `BaseEntity`、`PageResult`。
 - 枚举在 JSON 里是枚举名（如 `USER`、`NORMAL`、`EXISTS`），不是库里的 code。枚举类用 `@Schema` 写明每个名字的含义。
-- GET 的查询对象用 `@ParameterObject`，按 Query 传，不要写成 JSON Body。`GET /ghost/user/page` 的参数是 `UserPageDTO`，`GET /ghost/api-resource/list` 的参数是 `ApiResourcePageDTO`。
+- GET 的查询对象用 `@ParameterObject`，按 Query 传，不要写成 JSON Body。`GET /ghost/user/page` 的参数是 `UserPageDTO`，`GET /ghost/api-resource/list` 的参数是 `ApiResourcePageDTO`。`GET /ghost/menu/page` 目前是散参数 `pageNum`、`pageSize`、`menuName`，`POST /ghost/menu/save` 直接收 `Menu`，还没有单独的请求 DTO。
 - 匿名接口在 `@Operation` 上写 `security = {}`：`POST /ghost/auth/login`、`/register`、`/refresh`。其余接口走 `OpenApiConfig` 的 Bearer Token。
 - 登出成功时 `data` 为 `null`，且不吊销已签发的 token。文档里不要写成 token 已失效。
 
 ### Apifox 文件
 
 - 在 Apifox 里选「导入数据 → Apifox」导入 `ghost_frame.apifox.json`。环境 `baseUrl` 为 `http://localhost:10583/ghost`，文件里的 path 不再重复 `/ghost`。
-- 接口目录：`用户管理`、`API资源管理`、`登录注册`。数据模型目录：`用户模块`、`登录模块`、`API资源管理模块`，其下分 `请求体` 与 `响应体`。
+- 接口目录：`用户管理`、`API资源管理`、`登录注册`、`菜单管理`。数据模型目录：`用户模块`、`登录模块`、`API资源管理模块`、`菜单模块`，其下分 `请求体` 与 `响应体`。权限角色还没有对外接口，不要在 Apifox 里空挂目录。
 - 需要登录的接口通过公共参数带 `Authorization: Bearer <token>`。登录、注册、刷新不带这个头。
 - 成功响应引用对应的 `*Response` 模型，结构与 `Response<T>` 一致。分页数据是 `PageResult`：`current`、`size`、`total`、`pages`、`records`。
 
@@ -396,12 +440,17 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 - **改表时同步全量脚本，并新增一份增量脚本**。两处都要人工执行到目标库，启动不会跑它们
 - **不要再引入 Flyway，也不要恢复 `src/main/resources/db/migration/`**
 
-### 当前两张表
+### 当前表
 
 | 表 | 全量脚本 | 增量 | 说明 |
 | --- | --- | --- | --- |
 | `user` | `schema/user.sql` | `migration/2026/11/06/user_add_remark.sql` | 已有库若缺 `remark`，执行该增量 |
 | `api_resource` | `schema/api_resource.sql` | 无 | 空库直接执行全量脚本 |
+| `menu` | `schema/menu.sql` | `migration/2026/12/01/create_menu.sql` | 菜单 |
+| `menu_api` | `schema/menu_api.sql` | `migration/2026/12/01/create_menu_api.sql` | 菜单与接口资源 |
+| `permission_role` | `schema/permission_role.sql` | `migration/2026/12/01/create_permission_role.sql` | 权限角色 |
+| `permission_role_menu` | `schema/permission_role_menu.sql` | `migration/2026/12/01/create_permission_role_menu.sql` | 角色与菜单 |
+| `user_permission_role` | `schema/user_permission_role.sql` | `migration/2026/12/01/create_user_permission_role.sql` | 用户与权限角色 |
 
 ---
 
@@ -409,19 +458,20 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 
 ### 1. 表结构
 
-空库先手工执行 `data_table/schema/user.sql` 与 `data_table/schema/api_resource.sql`。启动不会建表。`data_table/README.md` 的 `BaseEntity` 路径与公共字段表仍可能过期，改文档时对齐 `modules.common.entity.BaseEntity`（含 `remark`）。
+空库按 `data_table/schema/` 手工执行全部全量脚本。已有库补跑 `migration/2026/12/01/` 下五份建表增量。启动不会建表。
 
-### 2. 阶段 7b：权限模型
+### 2. 阶段 7b：把菜单和权限角色的接口补齐
 
-**先定模型再写代码**，三个决策点：
+模型已经定了，见上文「菜单与权限角色」。不要再加 `permission` 权限点表，也不要在 `api_resource` 上加 `permission_code`。
 
-1. **权限粒度**：按接口路径，还是按功能点/权限码？路径直观但接口一改就失效；权限码多一层映射但更稳定
-2. **归属关系**：`api_resource` ← `permission` ← `permission_role` ← `user_permission_role` 四层，各自表结构
-3. **动态生效**：运行时改了接口归属，靠什么让服务立即感知——重启 / 缓存主动刷新 / 定时重载。这决定要不要引入缓存层
+还没做的写接口：
 
-倾向**多对多**而非在 `api_resource` 上加 `permission_code` 单字段：AGENTS 要求「支持动态修改接口归属」，多对多下只是改关联行，单字段下会变成改接口自身属性，语义更别扭。
+- 菜单的修改、删除
+- `menu_api` 的绑定与解绑
+- 权限角色的增删改查，以及角色与菜单、用户与角色的关联
+- 运行时改了归属之后如何让校验立即生效。定这个之前不要先上缓存
 
-表建好后按 `data_table/` 规范写全量脚本和增量脚本，并手工执行。
+改 `MenuMapper.xml` 时，列名用 `name`、`updated_date`，不要用 `menu_name`、`update_time`。业务失败走 `BusinessException`，让 `code` 进统一响应。
 
 ### 3. 阶段 7c：接口级校验
 
@@ -464,8 +514,8 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 - 改接口、请求体或响应体时，同步改 `ghost-frame-backend/apifox/ghost_frame.apifox.json`。不要另建 schema 目录或生成脚本
 - 密钥、数据库密码不进仓库；本地配置用 `application-local.yml` 或环境变量
 - 问答与请求权限用中文；代码注释保持简洁，仅解释非显而易见的逻辑
-- **不要加回 Flyway。** 表结构只维护在 `data_table/`，由人工执行。当前优先进入阶段 7b 权限模型设计，第一步是定模型和表结构，不是直接写过滤器
-- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。下一步仍是阶段 7b，先定权限模型，不先写过滤器
+- **不要加回 Flyway。** 表结构只维护在 `data_table/`，由人工执行。阶段 7b 的表已经定稿，接着补菜单和权限角色的接口，不要先写过滤器，也不要再加权限点表
+- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。2026-12-01 起 7b 进行中：五张表和菜单的分页、新增已落地
 
 ---
 
@@ -477,7 +527,9 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 Spring Boot (localhost:10583)
     ↓ SecurityFilterChain → JwtAuthenticationFilter
     ↓ (阶段 7c 将在此后插入接口级权限校验)
-modules.{user, api} (controller → service → mapper)
+modules.{user, api, menu, permission} (controller → service → mapper)
     ↓ MyBatis-Plus
-MySQL (本机，库名 silly_ghost_frame，表 user / api_resource)
+MySQL (本机，库名 silly_ghost_frame)
+    user / api_resource / menu / menu_api
+    permission_role / permission_role_menu / user_permission_role
 ```

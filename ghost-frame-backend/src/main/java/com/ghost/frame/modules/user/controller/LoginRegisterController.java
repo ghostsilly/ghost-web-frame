@@ -10,7 +10,7 @@ import com.ghost.frame.modules.user.vo.LoginRequestVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,10 +24,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("${api}/auth")
 @Tag(name = "登录模块", description = "登录注册认证映射")
+@RequiredArgsConstructor
 public class LoginRegisterController extends BaseController {
   
-  @Autowired
-  private UserService userService;
+  private final UserService userService;
 
 
   @Operation(summary = "用户登录")
