@@ -2,8 +2,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import './api-resource.css'
-import { applyDiff, listResources, scanDiff } from '../../../../api/apiResource'
-import { apiStatusLabel, fieldLabel } from '../../../../constants/apiResource'
+import { applyDiff, listResources, scanDiff } from '../../../../api/admin/system/api-resource'
+import { apiStatusLabel, fieldLabel } from '../../../../constants/admin/system/api-resource'
 
 const listLoading = ref(false)
 const scanLoading = ref(false)

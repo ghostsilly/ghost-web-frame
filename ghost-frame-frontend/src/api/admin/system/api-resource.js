@@ -1,4 +1,4 @@
-import request from './request'
+import request from '../../request'
 
 /** 扫描并比对，只读：POST /ghost/api-resource/scan-diff */
 export function scanDiff() {

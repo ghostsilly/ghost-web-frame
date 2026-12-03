@@ -42,6 +42,12 @@ public class MenuController extends BaseController {
     return Response.success(menuService.pageMenu(pageNum, pageSize, menuName));
   }
   
+  /**
+   * 添加菜单。
+   *
+   * @param menu 菜单
+   * @return 添加结果
+   */
   @PostMapping("/save")
   @Operation(summary = "添加菜单")
   public Response<String> saveMenu(@RequestBody Menu menu){
@@ -49,4 +55,35 @@ public class MenuController extends BaseController {
     return Response.success("添加菜单成功");
   }
   
+  /**
+   * 根据 ID 获取菜单。
+   *
+   * @param id ID
+   * @return 菜单
+   */
+  @GetMapping("/getById/{id}")
+  @Operation(summary = "根据 ID 获取菜单")
+  public Response<Menu> getById(@PathVariable Long id){
+    return Response.success(menuService.getById(id));
+  }
+  
+  /**
+   * 更新菜单。
+   *
+   * @param menu 菜单
+   * @return 更新结果
+   */
+  @PutMapping("/update")
+  @Operation(summary = "更新菜单")
+  public Response<String> updateById(@RequestBody Menu menu){
+    menuService.updateMenu(menu);
+    return Response.success("更新菜单成功");
+  }
+  
+  @DeleteMapping("/delete/{id}")
+  @Operation(summary = "删除菜单")
+  public Response<String> deleteById(@PathVariable Long id){
+    menuService.deleteById(id);
+    return Response.success("删除菜单成功");
+  }
 }

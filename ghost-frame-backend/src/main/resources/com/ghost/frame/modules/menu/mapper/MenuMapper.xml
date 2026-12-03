@@ -11,7 +11,7 @@
             </if>
             and deleted = 0
         </where>
-        order by update_time desc
+        order by updated_date desc
     </select>
     
     <!-- 根据名称查询菜单 -->
@@ -22,8 +22,28 @@
                 name = #{name}
             </if>
             <if test="parentId != null and parentId != 0">
+                and parent_id = #{parentId}
+            </if>
+            and deleted = 0
+        </where>
+    </select>
+    
+    <!-- 根据父ID查询菜单数量 -->
+    <select id="selectByParentIdCount" resultType="java.lang.Integer">
+        select count(*) from menu where parent_id = #{id} and deleted = 0
+    </select>
+    
+    <!-- 根据父ID、类型和名称查询菜单数量 -->
+    <select id="selectParentIdTypeByNameCount" resultType="java.lang.Integer">
+        select count(*) from menu 
+        <where>
+            <if test="parentId != null and parentId != 0">
                 parent_id = #{parentId}
             </if>
+            <if test="name != null and name != ''">
+                and name = #{name}
+            </if>
+            and type = #{type}
             and deleted = 0
         </where>
     </select>

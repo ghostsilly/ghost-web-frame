@@ -1,6 +1,6 @@
 # 服务端口
 server:
-  port: 10583
+  port: 10588
 # 服务名称
 spring:
   application:
@@ -40,3 +40,5 @@ jwt:
 
 # API 统一前缀
 api: /ghost
+  
+allowed-origin: http://localhost:5188

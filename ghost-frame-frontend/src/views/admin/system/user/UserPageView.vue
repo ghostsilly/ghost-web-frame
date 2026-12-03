@@ -1,9 +1,9 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getUser, pageUsers } from '../../../../api/user'
+import { getUser, pageUsers } from '../../../../api/admin/system/user'
 import { roleLabel } from '../../../../constants/userRole'
-import { statusLabel } from '../../../../constants/userStatus'
+import { statusLabel } from '../../../../constants/admin/system/user'
 
 const loading = ref(false)
 const records = ref([])

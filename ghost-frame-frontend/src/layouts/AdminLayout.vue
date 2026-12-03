@@ -7,6 +7,7 @@ import {
   Expand,
   Fold,
   HomeFilled,
+  Menu,
   Setting,
   SwitchButton,
   User,
@@ -107,6 +108,10 @@ onBeforeUnmount(() => {
             <el-menu-item index="/admin/users">
               <el-icon><User /></el-icon>
               <span>用户管理</span>
+            </el-menu-item>
+            <el-menu-item index="/admin/menus">
+              <el-icon><Menu /></el-icon>
+              <span>菜单管理</span>
             </el-menu-item>
             <el-menu-item index="/admin/api-resources">
               <el-icon><Connection /></el-icon>

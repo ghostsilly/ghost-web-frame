@@ -18,7 +18,7 @@ export default defineConfig({
     port: 5187,
     proxy: {
       '/ghost': {
-        target: 'http://localhost:10583',
+        target: 'http://localhost:10588',
         changeOrigin: true,
       }
     }

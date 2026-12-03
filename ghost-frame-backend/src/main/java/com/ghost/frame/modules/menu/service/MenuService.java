@@ -26,4 +26,18 @@ public interface MenuService extends IService<Menu> {
    * @param menu 菜单
    */
   void saveMenu(Menu menu);
+
+  /**
+   * 根据 ID 删除菜单。
+   *
+   * @param id ID
+   */
+  void deleteById(Long id);
+
+  /**
+   * 更新菜单。
+   *
+   * @param menu 菜单
+   */
+  void updateMenu(Menu menu);
 }

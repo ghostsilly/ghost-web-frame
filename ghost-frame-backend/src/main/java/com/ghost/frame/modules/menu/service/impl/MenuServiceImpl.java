@@ -5,11 +5,13 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ghost.frame.modules.common.entity.PageResult;
+import com.ghost.frame.modules.common.enums.DeleteFlag;
 import com.ghost.frame.modules.menu.entity.Menu;
 import com.ghost.frame.modules.menu.enums.MenuErrorCode;
 import com.ghost.frame.modules.menu.mapper.MenuMapper;
 import com.ghost.frame.modules.menu.service.MenuService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Service;
  *
  * @author 34592
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements MenuService {
@@ -56,13 +59,54 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     if (ObjectUtil.isEmpty(menu.getStatus())){
       throw new IllegalArgumentException(MenuErrorCode.MENU_STATUS_EMPTY.getMessage());
     }
-    
-    Menu menuByName = menuMapper.selectByName(menu.getName(), menu.getParentId());
-    
-    if (ObjectUtil.isNotEmpty(menuByName)){
+    log.info("添加菜单请求体内容 ：{}", menu);
+    int i = menuMapper.selectParentIdTypeByNameCount(
+        menu.getParentId(),
+        menu.getType(),
+        menu.getName()
+    );
+    log.info("同级同类型菜单校验 ：{}", i);
+    if (i > 0){
       throw new IllegalArgumentException(MenuErrorCode.MENU_NAME_EXIST.getMessage());
     }
-    
+    log.info("发起菜单添加");
     menuMapper.insert(menu);
+  }
+
+  /**
+   * 根据 ID 删除菜单。
+   *
+   * @param id ID
+   */
+  @Override
+  public void deleteById(Long id) {
+    int count = menuMapper.selectByParentIdCount(id);
+    if (count > 0){
+      throw new IllegalArgumentException(MenuErrorCode.MENU_HAS_CHILD.getMessage());
+    }
+    Menu menu = menuMapper.selectById(id);
+    menu.setDeleted(DeleteFlag.DELETED);
+    menuMapper.updateById(menu);
+  }
+
+  /**
+   * 修改菜单。
+   * 
+   * @param menu 菜单
+   */
+  @Override
+  public void updateMenu(Menu menu) {
+    if (ObjectUtil.isEmpty(menu)){
+      throw new IllegalArgumentException(MenuErrorCode.MENU_NOT_FOUND.getMessage());  
+    }
+    int count = menuMapper.selectParentIdTypeByNameCount(
+        menu.getParentId(),
+        menu.getType(), 
+        menu.getName()
+    );
+    if (count > 0){
+      throw new IllegalArgumentException(MenuErrorCode.MENU_NAME_EXIST.getMessage());
+    }
+    menuMapper.updateById(menu);
   }
 }
