@@ -87,7 +87,7 @@ ghost-web-frame/
 │       │           │       ApiResourceApplyResultVO, FieldChangeVO}.java
 │       │           └── enums/{ApiResourceStatus, ApiResourceDiffType}.java
 │       │       ├── menu/                  # 菜单（阶段 7b）
-│       │       │   ├── controller/MenuController.java   # GET /menu/page、POST /menu/save
+│       │       │   ├── controller/MenuController.java   # GET /menu/list、POST /menu/save、GET /menu/getById/{id}、PUT /menu/update、DELETE /menu/delete/{id}
 │       │       │   ├── service/MenuService.java (+ impl/MenuServiceImpl.java)
 │       │       │   ├── entity/{Menu, MenuApi}.java
 │       │       │   ├── mapper/{MenuMapper, MenuApiMapper}.java   # @Mapper
@@ -100,7 +100,7 @@ ghost-web-frame/
 │       │           │           UserPermissionRoleMapper}.java
 │       │           └── enums/PermissionRoleStatus.java
 │       ├── main/resources/
-│       │   ├── application.yml            # profile=local、api: /ghost、端口 10583
+│       │   ├── application.yml            # profile=local、api: /ghost、端口 10588
 │       │   ├── application-local.yml      # 本机私有（不入库）
 │       │   ├── application-local.yml.example
 │       │   ├── config/application-knife4j.yml
@@ -111,19 +111,21 @@ ghost-web-frame/
 │           └── modules/UserServiceImplTest.java        # 纯 Mockito，不连库
 └── ghost-frame-frontend/
     ├── package.json / package-lock.json   # vue 3.5 / vite 8 / vue-router 4.6 / pinia 4.1 / axios 1.20
-    ├── vite.config.js                     # 代理 /ghost → localhost:10583，port 5187；Element Plus 按需导入
+    ├── vite.config.js                     # 代理 /ghost → localhost:10588，port 5187；Element Plus 按需导入
     ├── index.html
     ├── public/favicon.svg、public/icons.svg
     └── src/
         ├── main.js / App.vue / style.css
         ├── api/request.js                 # axios + Bearer + 解包；401 或过期时先刷新再重放
         ├── api/auth.js                    # login / register / getMe / logout
-        ├── api/user.js                    # pageUsers / getUser
-        ├── api/apiResource.js             # scanDiff / applyDiff / listResources
+        ├── api/admin/system/user.js       # pageUsers / getUser
+        ├── api/admin/system/menu.js       # listMenus / getMenu / saveMenu / updateMenu / deleteMenu
+        ├── api/admin/system/api-resource.js  # scanDiff / applyDiff / listResources
         ├── components/PasswordInput.vue
-        ├── constants/userRole.js         # UserRole 枚举名 → 中文
-        ├── constants/userStatus.js        # UserStatus 枚举名 → 中文
-        ├── constants/apiResource.js       # 接口状态、差异字段中文
+        ├── constants/userRole.js         # UserRole 枚举名 → 中文，首页与后台共用
+        ├── constants/admin/system/user.js # UserStatus 枚举名 → 中文
+        ├── constants/admin/system/menu.js # 菜单类型、状态中文
+        ├── constants/admin/system/api-resource.js  # 接口状态、差异字段中文
         ├── layouts/AdminLayout.vue       # 管理后台顶栏、可折叠侧栏、返回前台、登出
         ├── router/index.js                # / /login /register /admin + beforeEach
         ├── stores/user.js                 # token 持久化与 login / register / fetchMe / logout
@@ -134,6 +136,7 @@ ghost-web-frame/
                 ├── DashboardView.vue          # 首页
                 └── system/                    # 系统管理
                     ├── user/UserPageView.vue
+                    ├── menu/MenuPageView.vue
                     └── api-resource/ApiResourceView.vue
 ```
 
@@ -212,7 +215,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 - `MyMetaObjectHandler` 自动填充创建/更新的时间与操作人
 - 表结构只由 `data_table/` 手工维护（全量 `schema/`、增量 `migration/`）。不使用 Flyway，启动不自动建表或改表
 - `UserMapper.xml` 已放到 `resources/com/ghost/frame/modules/user/mapper/`，与 Mapper 接口同包
-- `MybatisPlusConfig` 注册 MySQL 分页插件。`GET /ghost/user/page` 用 Query 参数 `UserPageDTO`，返回 `Response<PageResult<UserPageVO>>`。`GET /ghost/api-resource/list` 用 Query 参数 `ApiResourcePageDTO`，返回 `Response<PageResult<ApiResource>>`。`GET /ghost/menu/page` 的 Query 是 `pageNum`、`pageSize`、`menuName`，返回 `Response<PageResult<Menu>>`
+- `MybatisPlusConfig` 注册 MySQL 分页插件。`GET /ghost/user/page` 用 Query 参数 `UserPageDTO`，返回 `Response<PageResult<UserPageVO>>`。`GET /ghost/api-resource/list` 用 Query 参数 `ApiResourcePageDTO`，返回 `Response<PageResult<ApiResource>>`。`GET /ghost/menu/list` 的 Query 只有 `menuName`，返回 `Response<List<Menu>>`，不是分页
 
 **菜单与权限角色（阶段 7b，2026-12-01 起）**
 
@@ -220,7 +223,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 
 | 表 | 作用 |
 | --- | --- |
-| `menu` | 菜单。`type`：`DIR` 目录 / `PAGE` 页面 / `BUTTON` 按钮。`parent_id` 空为根。`route_name` 对齐前端路由 `name`，目录和按钮为空。`status`：1 启用 / 0 停用 |
+| `menu` | 菜单。`type`：`DIR` 目录 / `PAGE` 页面 / `BUTTON` 按钮。`parent_id` 空为根。`route_name` 对齐前端路由 `name`，目录和按钮为空。`sort_order` 同级排序，小的在前。`status`：1 启用 / 0 停用。没有图标字段 |
 | `menu_api` | 菜单与 `api_resource` 多对多。冗余 `menu_name`、`path`、`method`。唯一键 `menu_id + api_resource_id` |
 | `permission_role` | 权限角色。`code` 唯一。`status`：1 启用 / 0 停用 |
 | `permission_role_menu` | 角色与菜单多对多。冗余 `role_code`、`menu_name`、`menu_type`、`route_name` |
@@ -230,8 +233,11 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 
 | 接口 | 作用 |
 | --- | --- |
-| `GET /ghost/menu/page` | Query：`pageNum`（默认 1）、`pageSize`（默认 10）、`menuName`。返回 `PageResult<Menu>`。JSON 里 `type` 为 `DIR` / `PAGE` / `BUTTON`，`status` 为 `ENABLED` / `DISABLED` |
+| `GET /ghost/menu/list` | Query 只有 `menuName`。返回 `List<Menu>`，按 `updated_date` 倒序。JSON 里 `type` 为 `DIR` / `PAGE` / `BUTTON`，`status` 为 `ENABLED` / `DISABLED` |
 | `POST /ghost/menu/save` | 请求体是 `Menu`。`name`、`type`、`status` 必填。同一父节点下名称不能重复。成功时 `data` 为「添加菜单成功」 |
+| `GET /ghost/menu/getById/{id}` | 按主键取一条菜单 |
+| `PUT /ghost/menu/update` | 请求体是 `Menu`。成功时 `data` 为「更新菜单成功」 |
+| `DELETE /ghost/menu/delete/{id}` | 有子菜单时失败。成功时 `data` 为「删除菜单成功」。删除是逻辑删除 |
 
 `PermissionRoleController` 映射在 `${api}/permission-role`，没有方法，不对外提供接口。`menu_api` 也还没有读写接口。运行时改归属后如何立即生效（缓存或重启）尚未实现。
 
@@ -262,10 +268,10 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 
 ### 尚未实现
 
-- 菜单的修改、删除，以及菜单与接口、权限角色、角色菜单、用户角色的读写接口
+- 菜单与接口、权限角色、角色菜单、用户角色的读写接口
 - 接口级校验过滤器。运行时改了菜单或角色后，服务如何立即感知尚未定
 - **服务端 token 吊销**：登出不使已签发的票失效，两张票在各自过期前仍可用
-- 前端工程化：无 ESLint / Prettier、无前端单元测试。UI 已选用 Element Plus。管理后台已有首页、用户管理、功能管理，菜单尚未按权限过滤
+- 前端工程化：无 ESLint / Prettier、无前端单元测试。UI 已选用 Element Plus。管理后台已有首页、用户管理、菜单管理、功能管理，菜单尚未按权限过滤
 
 ---
 
@@ -274,7 +280,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 **2026-11-27**：在阶段 5 的登录闭环上加了 Element Plus 和管理后台壳。开发端口改为 **5187**，与后端 CORS 一致。
 
 - 依赖：`vue ^3.5.44`、`vue-router ^4.6.4`、`pinia ^4.1.0`、`axios ^1.20.0`、`element-plus ^2.14.8`、`@element-plus/icons-vue ^2.3.2`。devDeps：`vite ^8.3.4`、`@vitejs/plugin-vue ^6.0.10`、`unplugin-auto-import`、`unplugin-vue-components`。scripts 只有 `dev` / `build` / `preview`
-- `vite.config.js` 代理 `/ghost` → `http://localhost:10583`，`host: true`、`port: 5187`。Element Plus 按需自动导入，模板里直接写 `el-*`
+- `vite.config.js` 代理 `/ghost` → `http://localhost:10588`，`host: true`、`port: 5187`。Element Plus 按需自动导入，模板里直接写 `el-*`
 - `App.vue` 用 `el-config-provider` 包一层中文 locale，内部仍是 `<router-view />`。没有 `app.use(ElementPlus)`
 - Vite 默认模板已清理（`HelloWorld.vue`、`assets/{hero.png, vite.svg, vue.svg}`）
 
@@ -283,8 +289,9 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | `src/main.js` | `createApp(App).use(pinia).use(router).mount('#app')`，Pinia 在 Router 之前 |
 | `src/api/request.js` | `baseURL: '/ghost'`；带 `Authorization: Bearer`；业务码 200 解包 `data`。本地 access token 的 `exp` 已过、或接口返回 401，且存在 `ghost-refresh-token` 时，先调 `POST /auth/refresh` 再重放原请求。`skipAuthRedirect` 只禁止跳登录页 |
 | `src/api/auth.js` | `login` / `register` / `getMe` / `logout` |
-| `src/api/user.js` | `pageUsers` / `getUser` |
-| `src/api/apiResource.js` | `scanDiff` / `applyDiff` / `listResources`（列表走 Query 分页） |
+| `src/api/admin/system/user.js` | `pageUsers` / `getUser` |
+| `src/api/admin/system/menu.js` | `listMenus` / `getMenu` / `saveMenu` / `updateMenu` / `deleteMenu` |
+| `src/api/admin/system/api-resource.js` | `scanDiff` / `applyDiff` / `listResources`（列表走 Query 分页） |
 | `src/stores/user.js` | 两张票写入 `localStorage`；`login`、`register` 写入用户信息；`fetchMe` 合并 `/me`；`logout` 先调接口，无论成败都清本地 |
 | `src/router/index.js` | `/`、`/login`、`/register`、`/admin`。`beforeEach`：无 token 去登录；目标是首页时不带 `redirect`，避免管理员登录后被送回首页。已登录再进登录/注册时，`ADMIN` / `SUPER_ADMIN` 去 `/admin`，其余回首页 |
 | `src/components/PasswordInput.vue` | `toggleVisible` 在明文和圆点间切换，按钮为眼睛图标 |
@@ -292,9 +299,10 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | `src/views/login/RegisterView.vue` | 字段顺序：昵称、用户名、密码、确认密码。两个密码框用 `PasswordInput`；校验与 `RegisterRequestDTO` 对齐；成功后自动登录 |
 | `src/constants/userRole.js` | `roleLabel` 把 `USER` / `ADMIN` / `SUPER_ADMIN` 转成中文。首页与管理后台共用 |
 | `src/views/HomeView.vue` | 展示昵称、用户名、角色；无 `userInfo` 或 access token 已过期时调 `fetchMe`，并按 `exp` 定时再拉一次以触发刷新；可进入管理后台；登出后回 `/login` |
-| `src/layouts/AdminLayout.vue` | 顶栏：折叠按钮、品牌、返回前台、用户菜单。`handleCommand` 只在 `logout` 时清登录态并去 `/login`。侧栏：首页、系统管理（用户管理、功能管理）。宽度 ≤ 768px 时默认收起，宽屏默认展开 |
+| `src/layouts/AdminLayout.vue` | 顶栏：折叠按钮、品牌、返回前台、用户菜单。`handleCommand` 只在 `logout` 时清登录态并去 `/login`。侧栏：首页、系统管理（用户管理、菜单管理、功能管理）。宽度 ≤ 768px 时默认收起，宽屏默认展开 |
 | `src/views/admin/DashboardView.vue` | `/admin` 默认页。页头「首页」加通栏个人信息（昵称、用户名、角色标签）。没有 `userInfo` 时拉 `/me`，失败则登出并回登录页 |
 | `src/views/admin/system/user/UserPageView.vue` | `/admin/users`。无页头标题。用户名、昵称、状态筛选，分页列表，弹窗看详情 |
+| `src/views/admin/system/menu/MenuPageView.vue` | `/admin/menus`。无页头标题。按名称查 `GET /menu/list`，结果在前端按 `parentId` 组成树，默认展开。新增默认类型是目录。可编辑、添加下级、删除 |
 | `src/views/admin/system/api-resource/ApiResourceView.vue` | `/admin/api-resources`。无页头标题。路径、方法、模块筛选，分页表（方法、路径、模块、说明、状态）。「扫描接口」在筛选栏下方，差异弹窗分新增 / 修改 / 删除三区勾选后保存 |
 
 `ghost-frame-frontend/README.md` 仍是 Vite 默认模板，未定制。
@@ -325,8 +333,11 @@ views/admin/
 ├── DashboardView.vue                 # 首页
 └── system/                           # 系统管理
     ├── user/UserPageView.vue         # 用户管理
+    ├── menu/MenuPageView.vue         # 菜单管理
     └── api-resource/ApiResourceView.vue  # 功能管理
 ```
+
+后台页面对应的请求和文案与 `views` 同层：`src/api/admin/system/`、`src/constants/admin/system/`。登录请求仍在 `src/api/auth.js`，角色文案仍在 `src/constants/userRole.js`。
 
 - 一个 `.vue` 文件只放一个组件。组件文件 PascalCase。路由页面放 `views`，不要把页面塞进 `components`。
 - 还没有第二处复用前，不新建 `composables/`、`utils/`。
@@ -363,9 +374,9 @@ views/admin/
 | 5 | 前端登录页 + 路由守卫 + 联调 | 已完成（2026-10-24 验收） |
 | 6 | 登出与刷新 Token、测试、日志、仓库补齐 | 已完成（2026-11-06 验收）。Token 刷新链路、`mvn test` 实测通过。表结构后改为 `data_table/` 手工维护 |
 | **7a** | **按业务模块重构分包 + 接口资源池** | **代码已落地，未单独验收**。分包、扫描/比对/应用、去掉 `@MapperScan`、Mapper XML 同包、移除 Flyway 均已完成。2026-11-27 另增用户分页。2026-11-30 `GET /api-resource/list` 改为分页，功能管理页接上筛选与分页 |
-| **7b** | **菜单 + 权限角色** | **进行中（2026-12-01）**。五张表的全量与增量脚本、实体和 Mapper 已入库。菜单有分页和新增。权限角色控制器为空。无菜单管理页，无接口级校验 |
+| **7b** | **菜单 + 权限角色** | **进行中（2026-12-04）**。五张表已入库。菜单有列表、新增、详情、修改、删除，管理后台有树形菜单页。`menu` 已去掉 `icon`。权限角色控制器为空。`menu_api` 无接口。无接口级校验 |
 | 7c | 接口级校验过滤器 + `SecurityConfig` 放行收紧 | 未开始 |
-| 7d | 前端权限：拉取权限集合、路由与菜单过滤 | 未开始。管理后台壳、用户管理、功能管理（含扫描入库与分页列表）已有，菜单未按权限过滤 |
+| 7d | 前端权限：拉取权限集合、路由与菜单过滤 | 未开始。管理后台壳、用户管理、菜单管理、功能管理已有，菜单未按权限过滤 |
 
 进度以本表为准。不要再引用 2026-11-09 的工作区清单或提交号。
 
@@ -387,7 +398,7 @@ views/admin/
 6. **`@RequestMapping` 不要在 `${api}` 前再加斜杠**：写成 `/${api}` 会拼出双斜杠。
 7. **数据库名为 `silly_ghost_frame`**（不是早期建议的 `ghost_frame`）。建表与改表只通过 `data_table/` 手工执行。
 8. **access token 有效期 6 小时**（`jwt.expiration-ms: 21600000`，`application.yml` 注释写作「半天」），**refresh token 7 天**（`jwt.refresh-expiration-ms: 604800000`）。Secret 从 `application-local.yml` 的 `jwt.jwt-secret` 注入，不入库。两种票用 claim `tokenType` 区分。
-9. **后端端口 10583**（`server.port`），不是 8080。`vite.config.js` 代理 target 已是 `http://localhost:10583`，两处必须一起改。前端 dev 端口 **5187**，`SecurityConfig` 的 CORS 只放行 `http://localhost:5187`。改端口时这两处一起改。
+9. **后端端口 10588**（`server.port`），不是 8080。`vite.config.js` 代理 target 已是 `http://localhost:10588`，两处必须一起改。前端 dev 端口 **5187**，`application.yml` 的 `allowed-origin` 只放行 `http://localhost:5187`。改端口时这两处一起改。
 10. **不要把 `application-local.yml` 提交进去**（`.gitignore` 第 36 行 `**/application-local.yml` 已覆盖，仓库只留 `.example`）。`.idea/` 也已被根 `.gitignore` 第 11 行忽略。
 11. **`UserRole` 只区分账号类型**，不参与接口鉴权。现有接口只区分未登录和已登录。**不要用 `@PreAuthorize` 或 `hasRole`** 把 `USER` / `ADMIN` / `SUPER_ADMIN` 绑到接口上（全后端已无这类注解，别加回去）。权限归属由阶段 7 的独立权限角色承担。
 12. **公开注册固定为 `UserRole.USER`**。`RegisterRequestDTO` 里不要加 `role`。
@@ -400,7 +411,7 @@ views/admin/
 16. **`UserServiceImpl`、`ApiResourceServiceImpl`、`MenuServiceImpl` 存在重复依赖**：都 `extends ServiceImpl<XxxMapper, XxxEntity>`（父类已持有 `baseMapper`），又额外注入了同一个 Mapper。功能正常，可直接用父类的 `getBaseMapper()` 去掉冗余字段。
 17. **`@RequiredArgsConstructor` 与 `@Value` 的配合**：`ApiResourceScannerUtil` 的 `apiPrefix` 字段刻意**不加 `final`**。加了它会变成构造器参数，而 Lombok 默认不把字段上的 `@Value` 复制到构造器参数，结果占位符不解析、启动报 `Could not resolve placeholder 'api'`。
 18. **`@Qualifier` 在 `@RequiredArgsConstructor` 下默认失效**：Lombok 不会把它复制到构造器参数。若要用，需在 `ghost-frame-backend/` 根加 `lombok.config`：`lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier`。目前项目未加该文件，按名取 bean 的写法不依赖它。
-19. **`MenuMapper.xml` 与表字段不一致。** `selectPageMenu` 写了 `menu_name`、`update_time`，表字段是 `name`、`updated_date`，分页查询会 SQL 报错。`selectByName` 在 `parentId` 为空时不加父节点条件。`saveMenu` 抛的是 `IllegalArgumentException`，`GlobalExceptionHandler` 按普通异常返回 `code = 500`，`MenuErrorCode` 上的 400 / 404 不会进入响应。
+19. **`MenuMapper.xml` 的 `selectListMenu` 在按名称筛选时仍查 `menu_name`。** 表字段是 `name`，不带 `menuName` 能查出列表，带名称会 SQL 报错。`updated_date` 已与表一致。`saveMenu` 抛的是 `IllegalArgumentException`，`GlobalExceptionHandler` 按普通异常返回 `code = 500`，`MenuErrorCode` 上的 400 / 404 不会进入响应。
 
 ---
 
@@ -415,13 +426,13 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 - 统一响应是 `Response<T>`：`code`、`message`、`data`。成功时 `code = 200`，`message = 运行成功`。
 - 会出现在 JSON 里的公共字段也要有 `@Schema`，包括 `BaseEntity`、`PageResult`。
 - 枚举在 JSON 里是枚举名（如 `USER`、`NORMAL`、`EXISTS`），不是库里的 code。枚举类用 `@Schema` 写明每个名字的含义。
-- GET 的查询对象用 `@ParameterObject`，按 Query 传，不要写成 JSON Body。`GET /ghost/user/page` 的参数是 `UserPageDTO`，`GET /ghost/api-resource/list` 的参数是 `ApiResourcePageDTO`。`GET /ghost/menu/page` 目前是散参数 `pageNum`、`pageSize`、`menuName`，`POST /ghost/menu/save` 直接收 `Menu`，还没有单独的请求 DTO。
+- GET 的查询对象用 `@ParameterObject`，按 Query 传，不要写成 JSON Body。`GET /ghost/user/page` 的参数是 `UserPageDTO`，`GET /ghost/api-resource/list` 的参数是 `ApiResourcePageDTO`。`GET /ghost/menu/list` 是散参数 `menuName`，写接口直接收 `Menu`，还没有单独的请求 DTO。
 - 匿名接口在 `@Operation` 上写 `security = {}`：`POST /ghost/auth/login`、`/register`、`/refresh`。其余接口走 `OpenApiConfig` 的 Bearer Token。
 - 登出成功时 `data` 为 `null`，且不吊销已签发的 token。文档里不要写成 token 已失效。
 
 ### Apifox 文件
 
-- 在 Apifox 里选「导入数据 → Apifox」导入 `ghost_frame.apifox.json`。环境 `baseUrl` 为 `http://localhost:10583/ghost`，文件里的 path 不再重复 `/ghost`。
+- 在 Apifox 里选「导入数据 → Apifox」导入 `ghost_frame.apifox.json`。环境 `baseUrl` 为 `http://localhost:10588/ghost`，文件里的 path 不再重复 `/ghost`。
 - 接口目录：`用户管理`、`API资源管理`、`登录注册`、`菜单管理`。数据模型目录：`用户模块`、`登录模块`、`API资源管理模块`、`菜单模块`，其下分 `请求体` 与 `响应体`。权限角色还没有对外接口，不要在 Apifox 里空挂目录。
 - 需要登录的接口通过公共参数带 `Authorization: Bearer <token>`。登录、注册、刷新不带这个头。
 - 成功响应引用对应的 `*Response` 模型，结构与 `Response<T>` 一致。分页数据是 `PageResult`：`current`、`size`、`total`、`pages`、`records`。
@@ -446,7 +457,7 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 | --- | --- | --- | --- |
 | `user` | `schema/user.sql` | `migration/2026/11/06/user_add_remark.sql` | 已有库若缺 `remark`，执行该增量 |
 | `api_resource` | `schema/api_resource.sql` | 无 | 空库直接执行全量脚本 |
-| `menu` | `schema/menu.sql` | `migration/2026/12/01/create_menu.sql` | 菜单 |
+| `menu` | `schema/menu.sql` | `migration/2026/12/01/create_menu.sql`、`migration/2026/12/03/menu_drop_icon.sql` | 菜单。已有库若仍有 `icon`，执行删除字段的增量 |
 | `menu_api` | `schema/menu_api.sql` | `migration/2026/12/01/create_menu_api.sql` | 菜单与接口资源 |
 | `permission_role` | `schema/permission_role.sql` | `migration/2026/12/01/create_permission_role.sql` | 权限角色 |
 | `permission_role_menu` | `schema/permission_role_menu.sql` | `migration/2026/12/01/create_permission_role_menu.sql` | 角色与菜单 |
@@ -458,7 +469,7 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 
 ### 1. 表结构
 
-空库按 `data_table/schema/` 手工执行全部全量脚本。已有库补跑 `migration/2026/12/01/` 下五份建表增量。启动不会建表。
+空库按 `data_table/schema/` 手工执行全部全量脚本。已有库补跑 `migration/2026/12/01/` 下五份建表增量，以及 `migration/2026/12/03/menu_drop_icon.sql`。启动不会建表。
 
 ### 2. 阶段 7b：把菜单和权限角色的接口补齐
 
@@ -466,12 +477,11 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 
 还没做的写接口：
 
-- 菜单的修改、删除
 - `menu_api` 的绑定与解绑
 - 权限角色的增删改查，以及角色与菜单、用户与角色的关联
 - 运行时改了归属之后如何让校验立即生效。定这个之前不要先上缓存
 
-改 `MenuMapper.xml` 时，列名用 `name`、`updated_date`，不要用 `menu_name`、`update_time`。业务失败走 `BusinessException`，让 `code` 进统一响应。
+`selectListMenu` 的名称条件要用 `name`，不要用 `menu_name`。业务失败走 `BusinessException`，让 `code` 进统一响应。
 
 ### 3. 阶段 7c：接口级校验
 
@@ -515,7 +525,7 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 - 密钥、数据库密码不进仓库；本地配置用 `application-local.yml` 或环境变量
 - 问答与请求权限用中文；代码注释保持简洁，仅解释非显而易见的逻辑
 - **不要加回 Flyway。** 表结构只维护在 `data_table/`，由人工执行。阶段 7b 的表已经定稿，接着补菜单和权限角色的接口，不要先写过滤器，也不要再加权限点表
-- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。2026-12-01 起 7b 进行中：五张表和菜单的分页、新增已落地
+- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。2026-12-04 起 7b 进行中：菜单列表和增删改查、菜单管理页已落地。权限角色和 `menu_api` 还没有接口
 
 ---
 
@@ -524,7 +534,7 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 ```text
 浏览器 (localhost:5187)
     ↓ Vite 代理 /ghost
-Spring Boot (localhost:10583)
+Spring Boot (localhost:10588)
     ↓ SecurityFilterChain → JwtAuthenticationFilter
     ↓ (阶段 7c 将在此后插入接口级权限校验)
 modules.{user, api, menu, permission} (controller → service → mapper)

@@ -41,4 +41,4 @@ jwt:
 # API 统一前缀
 api: /ghost
   
-allowed-origin: http://localhost:5188
+allowed-origin: http://localhost:5187

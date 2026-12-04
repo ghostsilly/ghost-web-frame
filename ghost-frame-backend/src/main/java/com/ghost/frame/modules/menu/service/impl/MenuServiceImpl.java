@@ -2,9 +2,8 @@ package com.ghost.frame.modules.menu.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.ghost.frame.modules.common.entity.PageResult;
 import com.ghost.frame.modules.common.enums.DeleteFlag;
 import com.ghost.frame.modules.menu.entity.Menu;
 import com.ghost.frame.modules.menu.enums.MenuErrorCode;
@@ -13,6 +12,8 @@ import com.ghost.frame.modules.menu.service.MenuService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * 菜单服务实现。
@@ -29,15 +30,12 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
   /**
    * 分页查询菜单。
    *
-   * @param pageNum 页码
-   * @param pageSize 每页大小
    * @param menuName 菜单名称
    * @return 菜单分页结果
    */
   @Override
-  public PageResult<Menu> pageMenu(Long pageNum, Long pageSize, String menuName) {
-    Page<Menu> menuPage = new Page<>(pageNum, pageSize);
-    return PageResult.of(menuMapper.selectPageMenu(menuPage, menuName));
+  public List<Menu> listMenu(String menuName) {
+    return menuMapper.selectListMenu(menuName);
   }
 
   /**
@@ -61,6 +59,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     }
     log.info("添加菜单请求体内容 ：{}", menu);
     int i = menuMapper.selectParentIdTypeByNameCount(
+        null,
         menu.getParentId(),
         menu.getType(),
         menu.getName()
@@ -84,9 +83,10 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     if (count > 0){
       throw new IllegalArgumentException(MenuErrorCode.MENU_HAS_CHILD.getMessage());
     }
-    Menu menu = menuMapper.selectById(id);
-    menu.setDeleted(DeleteFlag.DELETED);
-    menuMapper.updateById(menu);
+    LambdaUpdateWrapper<Menu> updateWrapper = new LambdaUpdateWrapper<Menu>()
+        .eq(Menu::getId, id)
+        .set(Menu::getDeleted, DeleteFlag.DELETED);
+    menuMapper.update(null, updateWrapper);
   }
 
   /**
@@ -100,6 +100,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
       throw new IllegalArgumentException(MenuErrorCode.MENU_NOT_FOUND.getMessage());  
     }
     int count = menuMapper.selectParentIdTypeByNameCount(
+        menu.getId(),
         menu.getParentId(),
         menu.getType(), 
         menu.getName()

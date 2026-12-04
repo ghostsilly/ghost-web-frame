@@ -1,8 +1,9 @@
 package com.ghost.frame.modules.menu.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.ghost.frame.modules.common.entity.PageResult;
 import com.ghost.frame.modules.menu.entity.Menu;
+
+import java.util.List;
 
 /**
  * 菜单服务。
@@ -13,12 +14,10 @@ public interface MenuService extends IService<Menu> {
   /**
    * 分页查询菜单。
    *
-   * @param pageNum 页码
-   * @param pageSize 每页大小
    * @param menuName 菜单名称
    * @return 菜单分页结果
    */
-  PageResult<Menu> pageMenu(Long pageNum, Long pageSize, String menuName);
+  List<Menu> listMenu(String menuName);
 
   /**
    * 添加菜单。

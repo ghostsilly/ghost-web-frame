@@ -10,7 +10,6 @@ CREATE TABLE `menu` (
   `name`          varchar(50)  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '菜单名称',
   `type`          varchar(20)  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '类型：DIR-目录，PAGE-页面，BUTTON-按钮',
   `route_name`    varchar(64)  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '前端路由 name，与 router 的 name 一致；目录和按钮为空',
-  `icon`          varchar(64)  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '图标名，对应 @element-plus/icons-vue',
   `sort_order`    int          NOT NULL DEFAULT 0 COMMENT '同级排序，小的在前',
   `status`        tinyint      NOT NULL DEFAULT 1 COMMENT '状态：1-启用，0-停用',
   `created_date`  datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

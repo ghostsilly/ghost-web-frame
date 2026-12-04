@@ -1,8 +1,8 @@
 import request from '../../request'
 
-/** 菜单分页：GET /ghost/menu/page */
-export function pageMenus(params) {
-  return request.get('/menu/page', { params })
+/** 菜单列表：GET /ghost/menu/list，Query 只有 menuName */
+export function listMenus(params) {
+  return request.get('/menu/list', { params })
 }
 
 /** 菜单详情：GET /ghost/menu/getById/{id} */

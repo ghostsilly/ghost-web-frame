@@ -1012,40 +1012,14 @@
           "inheritPreProcessors": {},
           "items": [
             {
-              "name": "分页查询菜单",
+              "name": "查询菜单列表",
               "api": {
                 "id": "540000009",
                 "method": "get",
-                "path": "/menu/page",
+                "path": "/menu/list",
                 "parameters": {
                   "header": [],
                   "query": [
-                    {
-                      "name": "pageNum",
-                      "required": false,
-                      "enable": true,
-                      "description": "页码",
-                      "type": "integer",
-                      "schema": {
-                        "type": "integer",
-                        "description": "页码",
-                        "format": "int64",
-                        "default": 1
-                      }
-                    },
-                    {
-                      "name": "pageSize",
-                      "required": false,
-                      "enable": true,
-                      "description": "每页大小",
-                      "type": "integer",
-                      "schema": {
-                        "type": "integer",
-                        "description": "每页大小",
-                        "format": "int64",
-                        "default": 10
-                      }
-                    },
                     {
                       "name": "menuName",
                       "required": false,
@@ -1095,7 +1069,7 @@
                   "examples": [],
                   "oasExtensions": ""
                 },
-                "description": "需登录。Query 分页，不是 JSON Body。pageNum 默认 1，pageSize 默认 10。menuName 按名称模糊匹配。返回 PageResult<Menu>。type 为 DIR/PAGE/BUTTON，status 为 ENABLED/DISABLED。",
+                "description": "需登录。Query 只有 menuName，按名称模糊匹配，不是分页。返回 List<Menu>，按 updated_date 倒序。type 为 DIR/PAGE/BUTTON，status 为 ENABLED/DISABLED。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -1170,7 +1144,7 @@
                   "examples": [
                     {
                       "mediaType": "application/json",
-                      "value": "{\n  \"parentId\": null,\n  \"name\": \"系统管理\",\n  \"type\": \"DIR\",\n  \"icon\": \"Setting\",\n  \"sortOrder\": 0,\n  \"status\": \"ENABLED\"\n}",
+                      "value": "{\n  \"parentId\": null,\n  \"name\": \"系统管理\",\n  \"type\": \"DIR\",\n  \"sortOrder\": 0,\n  \"status\": \"ENABLED\"\n}",
                       "name": "示例"
                     }
                   ],
@@ -1183,6 +1157,255 @@
                 "operationId": "",
                 "sourceUrl": "",
                 "ordering": 110,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "查询菜单详情",
+              "api": {
+                "id": "540000011",
+                "method": "get",
+                "path": "/menu/getById/{id}",
+                "parameters": {
+                  "path": [
+                    {
+                      "name": "id",
+                      "required": true,
+                      "enable": true,
+                      "description": "菜单主键",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "description": "菜单主键",
+                        "format": "int64"
+                      }
+                    }
+                  ]
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000011",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526036"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "none",
+                  "parameters": [],
+                  "required": false,
+                  "mediaType": "",
+                  "examples": [],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。按主键取一条菜单。data 为 Menu。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 120,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "更新菜单",
+              "api": {
+                "id": "540000012",
+                "method": "put",
+                "path": "/menu/update",
+                "parameters": {},
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000012",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526035"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "application/json",
+                  "parameters": [],
+                  "jsonSchema": {
+                    "$ref": "#/definitions/332526032"
+                  },
+                  "required": true,
+                  "mediaType": "",
+                  "examples": [
+                    {
+                      "mediaType": "application/json",
+                      "value": "{\n  \"id\": 1,\n  \"parentId\": null,\n  \"name\": \"系统管理\",\n  \"type\": \"DIR\",\n  \"sortOrder\": 0,\n  \"status\": \"ENABLED\"\n}",
+                      "name": "示例"
+                    }
+                  ],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。请求体是 Menu，id 必填。同一父节点下名称不能重复。成功时 data 为「更新菜单成功」。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 130,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "删除菜单",
+              "api": {
+                "id": "540000013",
+                "method": "delete",
+                "path": "/menu/delete/{id}",
+                "parameters": {
+                  "path": [
+                    {
+                      "name": "id",
+                      "required": true,
+                      "enable": true,
+                      "description": "菜单主键",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "description": "菜单主键",
+                        "format": "int64"
+                      }
+                    }
+                  ]
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000013",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526035"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "none",
+                  "parameters": [],
+                  "required": false,
+                  "mediaType": "",
+                  "examples": [],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。有子菜单时失败。删除是逻辑删除。成功时 data 为「删除菜单成功」。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 140,
                 "cases": [],
                 "mocks": [],
                 "customApiFields": "{}",
@@ -2339,12 +2562,12 @@
                   "name": "Menu",
                   "displayName": "Menu",
                   "id": "#/definitions/332526032",
-                  "description": "菜单。含 BaseEntity 公共字段。POST /menu/save 的请求体，分页记录也使用它。",
+                  "description": "菜单。含 BaseEntity 公共字段。新增、修改的请求体，列表和详情也使用它。没有图标字段。",
                   "schema": {
                     "jsonSchema": {
                       "$schema": "http://json-schema.org/draft-07/schema#",
                       "title": "Menu",
-                      "description": "菜单。含 BaseEntity 公共字段。POST /menu/save 的请求体，分页记录也使用它。",
+                      "description": "菜单。含 BaseEntity 公共字段。新增、修改的请求体，列表和详情也使用它。没有图标字段。",
                       "type": "object",
                       "properties": {
                         "id": {
@@ -2368,10 +2591,6 @@
                         "routeName": {
                           "type": "string",
                           "description": "前端路由 name。目录和按钮为空"
-                        },
-                        "icon": {
-                          "type": "string",
-                          "description": "图标名，对应 @element-plus/icons-vue"
                         },
                         "sortOrder": {
                           "type": "integer",
@@ -2425,15 +2644,15 @@
               "moduleId": 8885611,
               "items": [
                 {
-                  "name": "MenuPageResponse",
-                  "displayName": "MenuPageResponse",
+                  "name": "MenuListResponse",
+                  "displayName": "MenuListResponse",
                   "id": "#/definitions/332526033",
-                  "description": "Response<PageResult<Menu>>。GET /ghost/menu/page。成功时 code=200，message=运行成功。",
+                  "description": "Response<List<Menu>>。GET /ghost/menu/list。成功时 code=200，message=运行成功。",
                   "schema": {
                     "jsonSchema": {
                       "$schema": "http://json-schema.org/draft-07/schema#",
-                      "title": "MenuPageResponse",
-                      "description": "Response<PageResult<Menu>>。GET /ghost/menu/page。成功时 code=200，message=运行成功。",
+                      "title": "MenuListResponse",
+                      "description": "Response<List<Menu>>。GET /ghost/menu/list。成功时 code=200，message=运行成功。",
                       "type": "object",
                       "required": [
                         "code",
@@ -2451,51 +2670,8 @@
                           "example": "运行成功"
                         },
                         "data": {
-                          "description": "分页数据",
-                          "$ref": "#/definitions/332526034"
-                        }
-                      },
-                      "x-apifox-folder": "菜单模块/响应体"
-                    }
-                  },
-                  "visibility": "INHERITED",
-                  "moduleId": 8885611
-                },
-                {
-                  "name": "MenuPageResult",
-                  "displayName": "MenuPageResult",
-                  "id": "#/definitions/332526034",
-                  "description": "分页结果 PageResult<Menu>",
-                  "schema": {
-                    "jsonSchema": {
-                      "$schema": "http://json-schema.org/draft-07/schema#",
-                      "title": "MenuPageResult",
-                      "description": "分页结果 PageResult<Menu>",
-                      "type": "object",
-                      "properties": {
-                        "current": {
-                          "type": "integer",
-                          "format": "int64",
-                          "description": "当前页码"
-                        },
-                        "size": {
-                          "type": "integer",
-                          "format": "int64",
-                          "description": "每页条数"
-                        },
-                        "total": {
-                          "type": "integer",
-                          "format": "int64",
-                          "description": "总记录数"
-                        },
-                        "pages": {
-                          "type": "integer",
-                          "format": "int64",
-                          "description": "总页数"
-                        },
-                        "records": {
                           "type": "array",
-                          "description": "数据列表",
+                          "description": "菜单列表",
                           "items": {
                             "$ref": "#/definitions/332526032"
                           }
@@ -2544,6 +2720,43 @@
                   },
                   "visibility": "INHERITED",
                   "moduleId": 8885611
+                },
+                {
+                  "name": "MenuDetailResponse",
+                  "displayName": "MenuDetailResponse",
+                  "id": "#/definitions/332526036",
+                  "description": "Response<Menu>。GET /ghost/menu/getById/{id}。成功时 code=200，message=运行成功。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "MenuDetailResponse",
+                      "description": "Response<Menu>。GET /ghost/menu/getById/{id}。成功时 code=200，message=运行成功。",
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "description": "菜单",
+                          "$ref": "#/definitions/332526032"
+                        }
+                      },
+                      "x-apifox-folder": "菜单模块/响应体"
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
                 }
               ]
             }
@@ -2568,9 +2781,9 @@
       "type": "normal",
       "visibility": "protected",
       "id": "50392079",
-      "baseUrl": "http://localhost:10583/ghost",
+      "baseUrl": "http://localhost:10588/ghost",
       "baseUrls": {
-        "8885611": "http://localhost:10583/ghost"
+        "8885611": "http://localhost:10588/ghost"
       }
     }
   ],

@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ghost.frame.modules.menu.mapper.MenuMapper">
     <!-- 查询菜单列表 -->
-    <select id="selectPageMenu" resultType="com.ghost.frame.modules.menu.entity.Menu">
+    <select id="selectListMenu" resultType="com.ghost.frame.modules.menu.entity.Menu">
         select * from menu
         <where>
             <if test="menuName != null and menuName != ''">
@@ -37,8 +37,11 @@
     <select id="selectParentIdTypeByNameCount" resultType="java.lang.Integer">
         select count(*) from menu 
         <where>
-            <if test="parentId != null and parentId != 0">
-                parent_id = #{parentId}
+            <if test="id != null">
+                id != #{id}
+            </if>
+            <if test="parentId != null">
+                and parent_id = #{parentId}
             </if>
             <if test="name != null and name != ''">
                 and name = #{name}

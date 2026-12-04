@@ -54,12 +54,6 @@ public class Menu extends BaseEntity {
   private String routeName;
 
   /**
-   * 图标名。
-   */
-  @Schema(description = "图标名，对应 @element-plus/icons-vue")
-  private String icon;
-
-  /**
    * 同级排序，小的在前。
    */
   @Schema(description = "同级排序，小的在前")

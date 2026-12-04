@@ -1,21 +1,21 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { deleteMenu, getMenu, pageMenus, saveMenu, updateMenu } from '../../../../api/admin/system/menu'
+import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/message-box/style/css'
+import { deleteMenu, getMenu, listMenus, saveMenu, updateMenu } from '../../../../api/admin/system/menu'
 import { menuStatusLabel, menuTypeLabel } from '../../../../constants/admin/system/menu'
 
 const loading = ref(false)
 const saving = ref(false)
 const records = ref([])
-const total = ref(0)
 const directories = ref([])
+const tableKey = ref(0)
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 const formRef = ref()
 
 const query = reactive({
-  pageNum: 1,
-  pageSize: 10,
   menuName: '',
 })
 
@@ -38,6 +38,36 @@ const nameById = computed(() => {
   return map
 })
 
+const treeData = computed(() => buildMenuTree(records.value))
+
+function buildMenuTree(list) {
+  const nodes = list.map((item) => ({ ...item }))
+  const byId = new Map(nodes.map((item) => [item.id, item]))
+  const roots = []
+  for (const item of nodes) {
+    const parent = item.parentId != null ? byId.get(item.parentId) : undefined
+    if (!parent || parent.id === item.id) {
+      roots.push(item)
+      continue
+    }
+    if (!parent.children) {
+      parent.children = []
+    }
+    parent.children.push(item)
+  }
+  sortMenuNodes(roots)
+  return roots
+}
+
+function sortMenuNodes(nodes) {
+  nodes.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.id - b.id)
+  for (const item of nodes) {
+    if (item.children?.length) {
+      sortMenuNodes(item.children)
+    }
+  }
+}
+
 const rules = {
   name: [{ required: true, message: '请输入菜单名称', trigger: 'blur' }],
   type: [{ required: true, message: '请选择类型', trigger: 'change' }],
@@ -59,9 +89,8 @@ function emptyForm() {
     id: null,
     parentId: null,
     name: '',
-    type: 'PAGE',
+    type: 'DIR',
     routeName: '',
-    icon: '',
     sortOrder: 0,
     status: 'ENABLED',
     remark: '',
@@ -82,14 +111,23 @@ function parentLabel(parentId) {
   return nameById.value.get(parentId) ?? String(parentId)
 }
 
+function typeTag(type) {
+  if (type === 'DIR') {
+    return 'info'
+  }
+  if (type === 'BUTTON') {
+    return 'warning'
+  }
+  return 'primary'
+}
+
 function resetForm(source) {
   const next = source ?? emptyForm()
   form.id = next.id ?? null
   form.parentId = next.parentId ?? null
   form.name = next.name ?? ''
-  form.type = next.type ?? 'PAGE'
+  form.type = next.type ?? 'DIR'
   form.routeName = next.type === 'PAGE' ? (next.routeName ?? '') : ''
-  form.icon = next.icon ?? ''
   form.sortOrder = next.sortOrder ?? 0
   form.status = next.status ?? 'ENABLED'
   form.remark = next.remark ?? ''
@@ -107,7 +145,6 @@ function toPayload() {
     name: form.name.trim(),
     type: form.type,
     routeName: form.type === 'PAGE' ? form.routeName.trim() : null,
-    icon: form.icon.trim() || null,
     sortOrder: form.sortOrder ?? 0,
     status: form.status,
     remark: form.remark.trim() || null,
@@ -115,23 +152,21 @@ function toPayload() {
 }
 
 async function loadDirectories() {
-  const data = await pageMenus({ pageNum: 1, pageSize: 200 })
-  directories.value = (data?.records ?? []).filter((item) => item.type === 'DIR')
+  const data = await listMenus()
+  const list = Array.isArray(data) ? data : []
+  directories.value = list.filter((item) => item.type === 'DIR')
 }
 
 async function load() {
   loading.value = true
   try {
-    const data = await pageMenus({
-      pageNum: query.pageNum,
-      pageSize: query.pageSize,
+    const data = await listMenus({
       menuName: query.menuName || undefined,
     })
-    records.value = data?.records ?? []
-    total.value = Number(data?.total ?? 0)
+    records.value = Array.isArray(data) ? data : []
+    tableKey.value += 1
   } catch (err) {
     records.value = []
-    total.value = 0
     ElMessage.error(err.message || '查询菜单失败')
   } finally {
     loading.value = false
@@ -139,24 +174,11 @@ async function load() {
 }
 
 function search() {
-  query.pageNum = 1
   load()
 }
 
 function reset() {
   query.menuName = ''
-  query.pageNum = 1
-  load()
-}
-
-function onPageChange(page) {
-  query.pageNum = page
-  load()
-}
-
-function onSizeChange(size) {
-  query.pageSize = size
-  query.pageNum = 1
   load()
 }
 
@@ -232,6 +254,7 @@ async function remove(row) {
       type: 'warning',
       confirmButtonText: '删除',
       cancelButtonText: '取消',
+      confirmButtonClass: 'el-button--danger',
     })
   } catch {
     return
@@ -239,9 +262,6 @@ async function remove(row) {
   try {
     await deleteMenu(row.id)
     ElMessage.success('删除菜单成功')
-    if (records.value.length === 1 && query.pageNum > 1) {
-      query.pageNum -= 1
-    }
     await load()
   } catch (err) {
     ElMessage.error(err.message || '删除菜单失败')
@@ -268,48 +288,55 @@ onMounted(load)
         <el-button type="primary" @click="openCreate">新增</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="records" border>
-        <el-table-column prop="name" label="名称" min-width="140" />
-        <el-table-column label="类型" width="90">
-          <template #default="{ row }">{{ menuTypeLabel(row.type) }}</template>
+      <el-table
+        :key="tableKey"
+        v-loading="loading"
+        class="menu-table"
+        :data="treeData"
+        row-key="id"
+        border
+        default-expand-all
+        :tree-props="{ children: 'children' }"
+      >
+        <el-table-column prop="name" label="名称" min-width="220" />
+        <el-table-column label="类型" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag :type="typeTag(row.type)" effect="plain">{{ menuTypeLabel(row.type) }}</el-tag>
+          </template>
         </el-table-column>
-        <el-table-column label="父菜单" min-width="120">
-          <template #default="{ row }">{{ parentLabel(row.parentId) }}</template>
+        <el-table-column label="父菜单" width="140" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="parentLabel(row.parentId)">{{ parentLabel(row.parentId) }}</span>
+            <span v-else class="cell-empty">—</span>
+          </template>
         </el-table-column>
-        <el-table-column prop="routeName" label="路由名" min-width="140" />
-        <el-table-column prop="icon" label="图标" min-width="120" />
-        <el-table-column prop="sortOrder" label="排序" width="80" />
-        <el-table-column label="状态" width="90">
+        <el-table-column label="路由名" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row.routeName">{{ row.routeName }}</span>
+            <span v-else class="cell-empty">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sortOrder" label="排序" width="80" align="center" />
+        <el-table-column label="状态" width="90" align="center">
           <template #default="{ row }">
             <el-tag :type="row.status === 'DISABLED' ? 'info' : 'success'">
               {{ menuStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="更新时间" min-width="170">
+        <el-table-column label="更新时间" width="180">
           <template #default="{ row }">{{ formatTime(row.updatedDate) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="248" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="primary" @click="openCreate(row)">添加下级菜单</el-button>
-            <el-button link type="danger" @click="remove(row)">删除</el-button>
+            <div class="row-actions">
+              <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+              <el-button link type="primary" @click="openCreate(row)">添加下级菜单</el-button>
+              <el-button link type="danger" @click="remove(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
-
-      <div class="pager">
-        <el-pagination
-          background
-          layout="total, sizes, prev, pager, next"
-          :current-page="query.pageNum"
-          :page-size="query.pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="total"
-          @current-change="onPageChange"
-          @size-change="onSizeChange"
-        />
-      </div>
     </el-card>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px">
@@ -344,9 +371,6 @@ onMounted(load)
           <el-form-item v-if="form.type === 'PAGE'" label="路由名" prop="routeName">
             <el-input v-model="form.routeName" maxlength="64" placeholder="前端路由 name" />
           </el-form-item>
-          <el-form-item label="图标">
-            <el-input v-model="form.icon" maxlength="64" placeholder="Element Plus 图标名" />
-          </el-form-item>
           <el-form-item label="排序">
             <el-input-number v-model="form.sortOrder" :min="0" :step="1" />
           </el-form-item>
@@ -368,9 +392,17 @@ onMounted(load)
   margin-bottom: 12px;
 }
 
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
+.menu-table {
+  width: 100%;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.cell-empty {
+  color: var(--el-text-color-placeholder);
 }
 </style>
