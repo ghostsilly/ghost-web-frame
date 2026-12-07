@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ghost.frame.modules.permission.mapper.PermissionRoleMapper">
+    
+    <!-- 分页查询权限角色 -->
+    <select id="pagePermissionRole" resultType="com.ghost.frame.modules.permission.entity.PermissionRole">
+        select * from permission_role
+        <where>
+            <if test="roleName != null and roleName != ''">
+                and name like CONCAT('%', #{roleName}, '%')
+            </if>
+            and deleted = 0
+        </where>
+        order by updated_date desc
+    </select>
+    
+    <!-- 校验权限角色名是否重复 -->
+    <select id="selectNameOrCodeCount" resultType="java.lang.Integer">
+        select count(*) from permission_role 
+        <where>
+            <if test="name != null and name != ''">
+                name = #{name}
+            </if>
+            <if test="code != null and code != ''">
+                or code = #{code}
+            </if>
+            and deleted = 0
+        </where>
+    </select>
+
+
+</mapper>

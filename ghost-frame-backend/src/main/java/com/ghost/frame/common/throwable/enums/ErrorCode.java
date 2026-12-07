@@ -17,6 +17,11 @@ public enum ErrorCode {
     UNAUTHORIZED(401, "用户未登录"),
     // 500-服务器错误
     INTERNAL_SERVER_ERROR(500, "服务器错误"),
+    
+    /**
+     * 400-请求参数错误
+     */
+    PARAM_ERROR(400, "请求参数不能为空"),
 
     /**
      * 用户相关错误码

@@ -35,6 +35,11 @@ const routes = [
                 component: () => import('../views/admin/system/user/UserPageView.vue'),
             },
             {
+                path: 'roles',
+                name: 'admin-roles',
+                component: () => import('../views/admin/system/role/RolePageView.vue'),
+            },
+            {
                 path: 'menus',
                 name: 'admin-menus',
                 component: () => import('../views/admin/system/menu/MenuPageView.vue'),
