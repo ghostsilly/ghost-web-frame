@@ -18,6 +18,7 @@ import com.ghost.frame.modules.api.vo.FieldChangeVO;
 import com.ghost.frame.modules.common.entity.PageResult;
 import com.ghost.frame.modules.common.enums.DeleteFlag;
 import com.ghost.frame.utils.ApiResourceScannerUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ import java.util.stream.Collectors;
  * @author 34592
  */
 @Service
+@Slf4j
 public class ApiResourceServiceImpl extends ServiceImpl<ApiResourceMapper, ApiResource> implements ApiResourceService {
   @Autowired
   private ApiResourceScannerUtil apiResourceScannerUtil;
@@ -131,7 +133,7 @@ public class ApiResourceServiceImpl extends ServiceImpl<ApiResourceMapper, ApiRe
       updated++;
     }
 
-    // 删除：只置状态，保留记录，避免权限配置变成孤儿引用
+    // 删除：修改状态并逻辑删除，保留记录，避免权限配置变成孤儿引用
     for (Long id : dto.getRemoveIds()) {
       if (id == null) {
         continue;
@@ -139,6 +141,8 @@ public class ApiResourceServiceImpl extends ServiceImpl<ApiResourceMapper, ApiRe
       ApiResource patch = new ApiResource();
       patch.setId(id);
       patch.setStatus(ApiResourceStatus.REMOVED);
+      patch.setDeleted(DeleteFlag.DELETED);
+      log.info("删除API：{}", patch);
       apiResourceMapper.updateById(patch);
       removed++;
     }

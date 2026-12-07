@@ -122,6 +122,43 @@ service.interceptors.request.use(
     (error) => Promise.reject(error)
 )
 
+/**
+ * 全局异常处理返回的 message。
+ * BusinessException 已是业务文案。Exception / 参数校验把 e.getMessage() 原样放进 message，
+ * 这段通常是框架堆栈，按 code=500 收成可展示的提示。
+ */
+function responseMessage(res) {
+    const message = res?.message
+    if (!message) {
+        return '请求失败'
+    }
+    if (res.code === 500 && isFrameworkMessage(message)) {
+        return friendlyServerMessage(message)
+    }
+    return message
+}
+
+function isFrameworkMessage(message) {
+    return message.includes('###')
+        || message.includes('Exception')
+        || message.startsWith('Validation failed')
+}
+
+function friendlyServerMessage(message) {
+    if (/Duplicate entry /.test(message)) {
+        return '数据已存在'
+    }
+    const fieldMessage = message.match(/default message \[([^]]+)]/g)
+    if (fieldMessage) {
+        const texts = fieldMessage.map((item) => item.slice('default message ['.length, -1))
+        const unique = [...new Set(texts)]
+        if (unique.length) {
+            return unique.join('；')
+        }
+    }
+    return '服务器错误'
+}
+
 // ===== 响应拦截器：解包 Response + 分流错误 =====
 service.interceptors.response.use(
     (response) => {
@@ -136,14 +173,17 @@ service.interceptors.response.use(
         if (res && res.code === 401) {
             return refreshAndRetry(response.config)
         }
-        return Promise.reject(new Error(res?.message || '请求失败'))
+        return Promise.reject(new Error(responseMessage(res)))
     },
     (error) => {
         // HTTP 层面的失败，目前主要是 Security 返回的 401
         if (error.response?.status === 401) {
             return refreshAndRetry(error.config)
         }
-        const message = error.response?.data?.message || error.message || '网络异常'
+        const data = error.response?.data
+        const message = data && typeof data === 'object'
+            ? responseMessage(data)
+            : (error.message || '网络异常')
         return Promise.reject(new Error(message))
     }
 )

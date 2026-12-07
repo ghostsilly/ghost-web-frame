@@ -24,3 +24,18 @@ export function updateMenu(data) {
 export function deleteMenu(id) {
   return request.delete(`/menu/delete/${id}`)
 }
+
+/** 菜单功能：GET /ghost/menu/getMenuApis/{id} */
+export function getMenuApis(id) {
+  return request.get(`/menu/getMenuApis/${id}`)
+}
+
+/** 绑定菜单功能：POST /ghost/menu/bindApi */
+export function bindMenuApi(data) {
+  return request.post('/menu/bindApi', data)
+}
+
+/** 解绑菜单功能：DELETE /ghost/menu/unbindApi，body 为 MenuBindingApiDTO */
+export function unbindMenuApi(data) {
+  return request.delete('/menu/unbindApi', { data })
+}

@@ -1,7 +1,9 @@
 package com.ghost.frame.modules.menu.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.ghost.frame.modules.menu.dto.MenuBindingApiDTO;
 import com.ghost.frame.modules.menu.entity.Menu;
+import com.ghost.frame.modules.menu.vo.MenuApisVO;
 
 import java.util.List;
 
@@ -39,4 +41,26 @@ public interface MenuService extends IService<Menu> {
    * @param menu 菜单
    */
   void updateMenu(Menu menu);
+
+  /**
+   * 根据菜单 ID 获取功能列表。
+   *
+   * @param id 菜单 ID
+   * @return 功能列表
+   */
+  MenuApisVO getMenuApis(Long id);
+
+  /**
+   * 绑定接口。
+   *
+   * @param dto 绑定接口DTO
+   */
+  void bindApi(MenuBindingApiDTO dto);
+
+  /**
+   * 解绑接口。
+   *
+   * @param dto 解绑接口DTO
+   */
+  String unbindApi(MenuBindingApiDTO dto);
 }

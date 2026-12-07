@@ -87,10 +87,12 @@ ghost-web-frame/
 │       │           │       ApiResourceApplyResultVO, FieldChangeVO}.java
 │       │           └── enums/{ApiResourceStatus, ApiResourceDiffType}.java
 │       │       ├── menu/                  # 菜单（阶段 7b）
-│       │       │   ├── controller/MenuController.java   # GET /menu/list、POST /menu/save、GET /menu/getById/{id}、PUT /menu/update、DELETE /menu/delete/{id}
+│       │       │   ├── controller/MenuController.java   # list、save、getById、update、delete、getMenuApis、bindApi、unbindApi
 │       │       │   ├── service/MenuService.java (+ impl/MenuServiceImpl.java)
 │       │       │   ├── entity/{Menu, MenuApi}.java
 │       │       │   ├── mapper/{MenuMapper, MenuApiMapper}.java   # @Mapper
+│       │       │   ├── dto/MenuBindingApiDTO.java
+│       │       │   ├── vo/{MenuApisVO, ApiResourceVO}.java
 │       │       │   └── enums/{MenuType, MenuStatus, MenuErrorCode}.java
 │       │       └── permission/            # 权限角色。控制器无接口
 │       │           ├── controller/PermissionRoleController.java
@@ -116,10 +118,10 @@ ghost-web-frame/
     ├── public/favicon.svg、public/icons.svg
     └── src/
         ├── main.js / App.vue / style.css
-        ├── api/request.js                 # axios + Bearer + 解包；401 或过期时先刷新再重放
+        ├── api/request.js                 # axios + Bearer + 解包；401 或过期时先刷新再重放。code=500 的框架原文不直接提示
         ├── api/auth.js                    # login / register / getMe / logout
         ├── api/admin/system/user.js       # pageUsers / getUser
-        ├── api/admin/system/menu.js       # listMenus / getMenu / saveMenu / updateMenu / deleteMenu
+        ├── api/admin/system/menu.js       # listMenus / getMenu / saveMenu / updateMenu / deleteMenu / getMenuApis / bindMenuApi / unbindMenuApi
         ├── api/admin/system/api-resource.js  # scanDiff / applyDiff / listResources
         ├── components/PasswordInput.vue
         ├── constants/userRole.js         # UserRole 枚举名 → 中文，首页与后台共用
@@ -162,7 +164,7 @@ com.ghost.frame
     │   └── enums/DeleteFlag
     ├── user/    # {controller, service(+impl), entity, mapper, dto, vo, enums}
     ├── api/     # {controller, service(+impl), entity, mapper, dto, vo, enums}
-    ├── menu/    # 菜单、菜单与接口关联。已有分页和新增
+    ├── menu/    # 菜单、菜单与接口关联。列表和增删改查，以及功能绑定、解绑
     └── permission/  # 权限角色、角色-菜单、用户-角色。实体与 Mapper 已有，无对外接口
 ```
 
@@ -238,8 +240,11 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | `GET /ghost/menu/getById/{id}` | 按主键取一条菜单 |
 | `PUT /ghost/menu/update` | 请求体是 `Menu`。成功时 `data` 为「更新菜单成功」 |
 | `DELETE /ghost/menu/delete/{id}` | 有子菜单时失败。成功时 `data` 为「删除菜单成功」。删除是逻辑删除 |
+| `GET /ghost/menu/getMenuApis/{id}` | 按菜单取已绑定、未绑定功能。返回 `MenuApisVO`：`menuId`、`menuName`、`menuBindingApis`、`menuNotBindingApis`。列表项是 `ApiResourceVO`（`id`、`path`、`method`、`module`、`summary`） |
+| `POST /ghost/menu/bindApi` | 请求体 `MenuBindingApiDTO`：`menuId`、`menuName`、`apiId`、`path`、`method`。成功时 `data` 为「绑定功能成功」。已存在且 `deleted=0` 时失败 |
+| `DELETE /ghost/menu/unbindApi` | 请求体同样是 `MenuBindingApiDTO`，实际按 `menuId`、`apiId` 解绑。成功时 `data` 为「解绑成功」或「功能接口已解绑」。解绑是把 `menu_api.deleted` 置为 1 |
 
-`PermissionRoleController` 映射在 `${api}/permission-role`，没有方法，不对外提供接口。`menu_api` 也还没有读写接口。运行时改归属后如何立即生效（缓存或重启）尚未实现。
+`PermissionRoleController` 映射在 `${api}/permission-role`，没有方法，不对外提供接口。权限角色、角色菜单、用户角色还没有读写接口。运行时改归属后如何立即生效（缓存或重启）尚未实现。`getMenuApis`、`bindApi`、`unbindApi` 已写入 Apifox「菜单管理」。
 
 **接口资源池（阶段 7 第一块，2026-11-09）**
 
@@ -268,7 +273,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 
 ### 尚未实现
 
-- 菜单与接口、权限角色、角色菜单、用户角色的读写接口
+- 权限角色、角色菜单、用户角色的读写接口。菜单与接口已有查询、绑定、解绑
 - 接口级校验过滤器。运行时改了菜单或角色后，服务如何立即感知尚未定
 - **服务端 token 吊销**：登出不使已签发的票失效，两张票在各自过期前仍可用
 - 前端工程化：无 ESLint / Prettier、无前端单元测试。UI 已选用 Element Plus。管理后台已有首页、用户管理、菜单管理、功能管理，菜单尚未按权限过滤
@@ -287,10 +292,10 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | 文件 | 当前状态 |
 | --- | --- |
 | `src/main.js` | `createApp(App).use(pinia).use(router).mount('#app')`，Pinia 在 Router 之前 |
-| `src/api/request.js` | `baseURL: '/ghost'`；带 `Authorization: Bearer`；业务码 200 解包 `data`。本地 access token 的 `exp` 已过、或接口返回 401，且存在 `ghost-refresh-token` 时，先调 `POST /auth/refresh` 再重放原请求。`skipAuthRedirect` 只禁止跳登录页 |
+| `src/api/request.js` | `baseURL: '/ghost'`；带 `Authorization: Bearer`；业务码 200 解包 `data`。本地 access token 的 `exp` 已过、或接口返回 401，且存在 `ghost-refresh-token` 时，先调 `POST /auth/refresh` 再重放原请求。`skipAuthRedirect` 只禁止跳登录页。业务失败用 `Response.message`。`code` 为 500 且 `message` 是框架原文时：唯一键冲突提示「数据已存在」，校验原文里的 `default message` 抽出来提示，其余提示「服务器错误」 |
 | `src/api/auth.js` | `login` / `register` / `getMe` / `logout` |
 | `src/api/admin/system/user.js` | `pageUsers` / `getUser` |
-| `src/api/admin/system/menu.js` | `listMenus` / `getMenu` / `saveMenu` / `updateMenu` / `deleteMenu` |
+| `src/api/admin/system/menu.js` | `listMenus` / `getMenu` / `saveMenu` / `updateMenu` / `deleteMenu` / `getMenuApis` / `bindMenuApi` / `unbindMenuApi`。解绑是 `DELETE`，请求体放在 `data` |
 | `src/api/admin/system/api-resource.js` | `scanDiff` / `applyDiff` / `listResources`（列表走 Query 分页） |
 | `src/stores/user.js` | 两张票写入 `localStorage`；`login`、`register` 写入用户信息；`fetchMe` 合并 `/me`；`logout` 先调接口，无论成败都清本地 |
 | `src/router/index.js` | `/`、`/login`、`/register`、`/admin`。`beforeEach`：无 token 去登录；目标是首页时不带 `redirect`，避免管理员登录后被送回首页。已登录再进登录/注册时，`ADMIN` / `SUPER_ADMIN` 去 `/admin`，其余回首页 |
@@ -302,7 +307,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | `src/layouts/AdminLayout.vue` | 顶栏：折叠按钮、品牌、返回前台、用户菜单。`handleCommand` 只在 `logout` 时清登录态并去 `/login`。侧栏：首页、系统管理（用户管理、菜单管理、功能管理）。宽度 ≤ 768px 时默认收起，宽屏默认展开 |
 | `src/views/admin/DashboardView.vue` | `/admin` 默认页。页头「首页」加通栏个人信息（昵称、用户名、角色标签）。没有 `userInfo` 时拉 `/me`，失败则登出并回登录页 |
 | `src/views/admin/system/user/UserPageView.vue` | `/admin/users`。无页头标题。用户名、昵称、状态筛选，分页列表，弹窗看详情 |
-| `src/views/admin/system/menu/MenuPageView.vue` | `/admin/menus`。无页头标题。按名称查 `GET /menu/list`，结果在前端按 `parentId` 组成树，默认展开。新增默认类型是目录。可编辑、添加下级、删除 |
+| `src/views/admin/system/menu/MenuPageView.vue` | `/admin/menus`。无页头标题。按名称查 `GET /menu/list`，结果在前端按 `parentId` 组成树，默认展开。新增默认类型是目录。可编辑、添加下级、删除。功能弹窗分已绑定、未绑定两表；未绑定可绑定，已绑定可解绑，成功后重新拉 `GET /menu/getMenuApis/{id}` |
 | `src/views/admin/system/api-resource/ApiResourceView.vue` | `/admin/api-resources`。无页头标题。路径、方法、模块筛选，分页表（方法、路径、模块、说明、状态）。「扫描接口」在筛选栏下方，差异弹窗分新增 / 修改 / 删除三区勾选后保存 |
 
 `ghost-frame-frontend/README.md` 仍是 Vite 默认模板，未定制。
@@ -374,7 +379,7 @@ views/admin/
 | 5 | 前端登录页 + 路由守卫 + 联调 | 已完成（2026-10-24 验收） |
 | 6 | 登出与刷新 Token、测试、日志、仓库补齐 | 已完成（2026-11-06 验收）。Token 刷新链路、`mvn test` 实测通过。表结构后改为 `data_table/` 手工维护 |
 | **7a** | **按业务模块重构分包 + 接口资源池** | **代码已落地，未单独验收**。分包、扫描/比对/应用、去掉 `@MapperScan`、Mapper XML 同包、移除 Flyway 均已完成。2026-11-27 另增用户分页。2026-11-30 `GET /api-resource/list` 改为分页，功能管理页接上筛选与分页 |
-| **7b** | **菜单 + 权限角色** | **进行中（2026-12-04）**。五张表已入库。菜单有列表、新增、详情、修改、删除，管理后台有树形菜单页。`menu` 已去掉 `icon`。权限角色控制器为空。`menu_api` 无接口。无接口级校验 |
+| **7b** | **菜单 + 权限角色** | **进行中（2026-12-07）**。五张表已入库。菜单有列表、新增、详情、修改、删除。菜单功能有查询、绑定、解绑，管理后台功能弹窗已接上。`menu` 已去掉 `icon`。权限角色控制器为空。无接口级校验 |
 | 7c | 接口级校验过滤器 + `SecurityConfig` 放行收紧 | 未开始 |
 | 7d | 前端权限：拉取权限集合、路由与菜单过滤 | 未开始。管理后台壳、用户管理、菜单管理、功能管理已有，菜单未按权限过滤 |
 
@@ -411,7 +416,9 @@ views/admin/
 16. **`UserServiceImpl`、`ApiResourceServiceImpl`、`MenuServiceImpl` 存在重复依赖**：都 `extends ServiceImpl<XxxMapper, XxxEntity>`（父类已持有 `baseMapper`），又额外注入了同一个 Mapper。功能正常，可直接用父类的 `getBaseMapper()` 去掉冗余字段。
 17. **`@RequiredArgsConstructor` 与 `@Value` 的配合**：`ApiResourceScannerUtil` 的 `apiPrefix` 字段刻意**不加 `final`**。加了它会变成构造器参数，而 Lombok 默认不把字段上的 `@Value` 复制到构造器参数，结果占位符不解析、启动报 `Could not resolve placeholder 'api'`。
 18. **`@Qualifier` 在 `@RequiredArgsConstructor` 下默认失效**：Lombok 不会把它复制到构造器参数。若要用，需在 `ghost-frame-backend/` 根加 `lombok.config`：`lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier`。目前项目未加该文件，按名取 bean 的写法不依赖它。
-19. **`MenuMapper.xml` 的 `selectListMenu` 在按名称筛选时仍查 `menu_name`。** 表字段是 `name`，不带 `menuName` 能查出列表，带名称会 SQL 报错。`updated_date` 已与表一致。`saveMenu` 抛的是 `IllegalArgumentException`，`GlobalExceptionHandler` 按普通异常返回 `code = 500`，`MenuErrorCode` 上的 400 / 404 不会进入响应。
+19. **`MenuMapper.xml` 的 `selectListMenu` 在按名称筛选时仍查 `menu_name`。** 表字段是 `name`，不带 `menuName` 能查出列表，带名称会 SQL 报错。`updated_date` 已与表一致。菜单保存、更新、删除和绑定抛的是 `IllegalArgumentException`，`GlobalExceptionHandler` 按普通异常返回 `code = 500`，`MenuErrorCode` 上的 400 / 404 不会进入响应。
+
+20. **`menu_api` 解绑后再绑定同一对会撞唯一索引。** `uk_ma_menu_api` 只建在 `menu_id + api_resource_id` 上，不含 `deleted`。解绑把 `deleted` 置为 1。`selectMenuIdApiIdCount` 只数 `deleted = 0`，查重为 0 后 `insert`，旧行仍占着 `13-10` 这类键，抛 `DuplicateKeyException`。再绑定应恢复旧行，不要再插入。`updateById` 改不了逻辑删除字段 `deleted`。
 
 ---
 
@@ -475,9 +482,9 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 
 模型已经定了，见上文「菜单与权限角色」。不要再加 `permission` 权限点表，也不要在 `api_resource` 上加 `permission_code`。
 
-还没做的写接口：
+菜单功能的查询、绑定、解绑已经有接口，管理后台弹窗已接上。还没做的：
 
-- `menu_api` 的绑定与解绑
+- 解绑后再绑定同一菜单和同一接口时，恢复 `deleted=1` 的旧行，避免撞上 `uk_ma_menu_api`
 - 权限角色的增删改查，以及角色与菜单、用户与角色的关联
 - 运行时改了归属之后如何让校验立即生效。定这个之前不要先上缓存
 
@@ -525,7 +532,7 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 - 密钥、数据库密码不进仓库；本地配置用 `application-local.yml` 或环境变量
 - 问答与请求权限用中文；代码注释保持简洁，仅解释非显而易见的逻辑
 - **不要加回 Flyway。** 表结构只维护在 `data_table/`，由人工执行。阶段 7b 的表已经定稿，接着补菜单和权限角色的接口，不要先写过滤器，也不要再加权限点表
-- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。2026-12-04 起 7b 进行中：菜单列表和增删改查、菜单管理页已落地。权限角色和 `menu_api` 还没有接口
+- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。2026-12-07 起 7b 进行中：菜单列表和增删改查、菜单功能查询与绑定解绑、菜单管理页已落地。权限角色还没有接口。`menu_api` 逻辑删除与唯一索引冲突尚未处理
 
 ---
 

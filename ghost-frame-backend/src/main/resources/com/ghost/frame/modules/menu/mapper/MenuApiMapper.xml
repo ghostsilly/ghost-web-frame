@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ghost.frame.modules.menu.mapper.MenuApiMapper">
+    <!-- 根据菜单ID和接口ID删除菜单与接口资源关联 -->
+    <delete id="deleteByMenuIdApiId">
+        delete from menu_api 
+        where menu_id = #{menuId}
+        and api_resource_id = #{apiId}
+    </delete>
+
+    <!-- 根据菜单ID列表查询菜单 -->
+    <select id="selectByMenuIdList" resultType="com.ghost.frame.modules.menu.entity.MenuApi">
+        select * from menu_api where deleted = 0
+        <if test="menuId != null">
+            and menu_id = #{menuId}
+        </if>
+    </select>
+    
+    <!-- 根据菜单ID和接口ID查询菜单与接口资源关联 -->
+    <select id="selectMenuIdApiIdCount" resultType="java.lang.Integer">
+        select count(*) from menu_api 
+        <where>
+            <if test="menuId != null">
+                menu_id = #{menuId}
+            </if>
+            <if test="apiId != null">
+                and api_resource_id = #{apiId}
+            </if>
+            and deleted = 0
+        </where>
+    </select>
+</mapper>

@@ -13,6 +13,8 @@ public enum MenuErrorCode {
   
   MENU_STATUS_EMPTY(400, "菜单状态为空"),
   
+  MENU_API_EXIST(400, "菜单API已存在"),
+  
   MENU_HAS_CHILD(400, "菜单下存在子菜单"),
   
   MENU_NAME_EMPTY(400, "菜单名称为空");

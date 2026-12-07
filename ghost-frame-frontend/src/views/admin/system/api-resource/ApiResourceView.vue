@@ -320,7 +320,7 @@ onMounted(loadList)
         stripe
         :empty-text="listLoading ? ' ' : '暂无已入库接口'"
       >
-        <el-table-column label="方法" width="76" align="center">
+        <el-table-column label="方法" width="96" align="center">
           <template #default="{ row }">
             <el-tag :type="methodTag(row.method)" size="small" effect="plain">
               {{ row.method || 'ANY' }}

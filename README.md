@@ -31,7 +31,7 @@ com.ghost.frame
     ├── common/  跨模块共享：Response、PageResult、BaseController、BaseEntity、DeleteFlag
     ├── user/        用户与鉴权：controller / service / entity / mapper / dto / vo / enums
     ├── api/         接口资源池：controller / service / entity / mapper / dto / vo / enums
-    ├── menu/        菜单：分页、新增。另有 MenuApi 实体，尚无接口
+    ├── menu/        菜单：列表、增删改查，以及功能查询、绑定、解绑
     └── permission/  权限角色：实体与 Mapper 已有，控制器无接口
 ```
 
@@ -106,6 +106,9 @@ access token 有效期 6 小时（`jwt.expiration-ms: 21600000`），refresh tok
 - `GET /ghost/menu/getById/{id}`：按主键取一条菜单
 - `PUT /ghost/menu/update`：修改菜单。请求体是 `Menu`。成功时 `data` 为「更新菜单成功」
 - `DELETE /ghost/menu/delete/{id}`：删除菜单。有子菜单时失败。成功时 `data` 为「删除菜单成功」
+- `GET /ghost/menu/getMenuApis/{id}`：按菜单返回已绑定和未绑定功能
+- `POST /ghost/menu/bindApi`：绑定功能。请求体是 `MenuBindingApiDTO`（`menuId`、`menuName`、`apiId`、`path`、`method`）。成功时 `data` 为「绑定功能成功」
+- `DELETE /ghost/menu/unbindApi`：解绑功能。请求体同样是 `MenuBindingApiDTO`。成功时 `data` 为「解绑成功」或「功能接口已解绑」
 
 权限角色（`modules/permission`）只有实体和空控制器，还没有可调用的接口。
 
@@ -128,7 +131,7 @@ npm run dev
 
 登录态放在 `localStorage`：access token 键名 `ghost-token`，refresh token 键名 `ghost-refresh-token`。access token 过期或接口返回 401 时，前端会先调 `/ghost/auth/refresh`，再重放原来的请求。未登录访问首页会跳到登录页。
 
-前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出。侧栏有「首页」，以及「系统管理」下的「用户管理」（`/admin/users`）、「菜单管理」（`/admin/menus`）和「功能管理」（`/admin/api-resources`）。这些页面没有单独的页头标题，筛选栏直接放在内容区。菜单管理按名称查询后在页面上组成树。功能管理可按路径、方法、模块筛选并分页，扫描按钮在筛选栏下方。窗口窄于 768px 时侧栏默认收起。`ADMIN` 与 `SUPER_ADMIN` 登录后进入 `/admin`，普通用户进入首页；角色不参与接口鉴权，已登录的普通用户也能打开 `/admin`。
+前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出。侧栏有「首页」，以及「系统管理」下的「用户管理」（`/admin/users`）、「菜单管理」（`/admin/menus`）和「功能管理」（`/admin/api-resources`）。这些页面没有单独的页头标题，筛选栏直接放在内容区。菜单管理按名称查询后在页面上组成树，功能弹窗可以绑定和解绑接口。功能管理可按路径、方法、模块筛选并分页，扫描按钮在筛选栏下方。业务失败时提示 `Response.message`；`code` 为 500 且内容是框架原文时，唯一键冲突显示「数据已存在」，其余显示「服务器错误」。窗口窄于 768px 时侧栏默认收起。`ADMIN` 与 `SUPER_ADMIN` 登录后进入 `/admin`，普通用户进入首页；角色不参与接口鉴权，已登录的普通用户也能打开 `/admin`。
 
 管理后台的页面目录与侧栏同层：顶层菜单直接放在 `src/views/admin/`，分组菜单先建一级目录，每个菜单项再单独一个目录。
 
@@ -164,7 +167,7 @@ src/views/admin/
 
 阶段 7a 的代码已落地、尚未单独验收：按业务模块分包、接口资源池三接口、用户分页、Apifox 导入文件、Element Plus 管理后台（首页、用户管理、功能管理）。
 
-阶段 7b 进行中：菜单、菜单与接口、权限角色、角色菜单、用户角色五张表已有脚本。菜单提供列表、新增、详情、修改和删除，管理后台有树形菜单页。`menu` 已去掉图标字段。权限角色还没有接口。接口级校验（阶段 7c）未开始。菜单也还没有按权限过滤。
+阶段 7b 进行中：菜单、菜单与接口、权限角色、角色菜单、用户角色五张表已有脚本。菜单提供列表、新增、详情、修改和删除，以及功能查询、绑定、解绑；管理后台有树形菜单页和功能弹窗。`menu` 已去掉图标字段。权限角色还没有接口。解绑后再绑定同一对菜单和接口会撞上 `menu_api` 唯一索引。接口级校验（阶段 7c）未开始。菜单也还没有按权限过滤。
 
 ## 开发约定
 

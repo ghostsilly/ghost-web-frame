@@ -3,8 +3,25 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/message/style/css'
 import 'element-plus/es/components/message-box/style/css'
-import { deleteMenu, getMenu, listMenus, saveMenu, updateMenu } from '../../../../api/admin/system/menu'
+import {
+  bindMenuApi,
+  deleteMenu,
+  getMenu,
+  getMenuApis,
+  listMenus,
+  saveMenu,
+  unbindMenuApi,
+  updateMenu,
+} from '../../../../api/admin/system/menu'
 import { menuStatusLabel, menuTypeLabel } from '../../../../constants/admin/system/menu'
+
+const METHOD_TAG = {
+  GET: 'success',
+  POST: 'primary',
+  PUT: 'warning',
+  PATCH: 'warning',
+  DELETE: 'danger',
+}
 
 const loading = ref(false)
 const saving = ref(false)
@@ -14,6 +31,14 @@ const tableKey = ref(0)
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 const formRef = ref()
+const apiVisible = ref(false)
+const apiLoading = ref(false)
+const apiMenuId = ref(null)
+const apiMenuName = ref('')
+const bindingApiId = ref(null)
+const unbindingApiId = ref(null)
+const bindingApis = ref([])
+const notBindingApis = ref([])
 
 const query = reactive({
   menuName: '',
@@ -22,6 +47,7 @@ const query = reactive({
 const form = reactive(emptyForm())
 
 const dialogTitle = computed(() => (form.id ? '编辑菜单' : '新增菜单'))
+const apiTitle = computed(() => (apiMenuName.value ? `${apiMenuName.value}的功能` : '功能'))
 
 const parentChoices = computed(() =>
   directories.value.filter((item) => item.id !== form.id),
@@ -119,6 +145,10 @@ function typeTag(type) {
     return 'warning'
   }
   return 'primary'
+}
+
+function methodTag(method) {
+  return METHOD_TAG[method] ?? 'info'
 }
 
 function resetForm(source) {
@@ -248,6 +278,69 @@ async function submit() {
   }
 }
 
+async function openApis(row) {
+  apiMenuId.value = row.id
+  apiMenuName.value = row.name ?? ''
+  bindingApis.value = []
+  notBindingApis.value = []
+  apiVisible.value = true
+  apiLoading.value = true
+  try {
+    await loadApis(row.id)
+  } catch (err) {
+    apiVisible.value = false
+    ElMessage.error(err.message || '获取功能失败')
+  } finally {
+    apiLoading.value = false
+  }
+}
+
+async function loadApis(menuId) {
+  const data = await getMenuApis(menuId)
+  apiMenuId.value = data?.menuId ?? menuId
+  apiMenuName.value = data?.menuName || apiMenuName.value || ''
+  bindingApis.value = data?.menuBindingApis ?? []
+  notBindingApis.value = data?.menuNotBindingApis ?? []
+}
+
+async function bindApi(row) {
+  bindingApiId.value = row.id
+  try {
+    await bindMenuApi({
+      menuId: apiMenuId.value,
+      menuName: apiMenuName.value,
+      apiId: row.id,
+      path: row.path,
+      method: row.method,
+    })
+    ElMessage.success('绑定功能成功')
+    await loadApis(apiMenuId.value)
+  } catch (err) {
+    ElMessage.error(err.message || '绑定功能失败')
+  } finally {
+    bindingApiId.value = null
+  }
+}
+
+async function unbindApi(row) {
+  unbindingApiId.value = row.id
+  try {
+    const message = await unbindMenuApi({
+      menuId: apiMenuId.value,
+      menuName: apiMenuName.value,
+      apiId: row.id,
+      path: row.path,
+      method: row.method,
+    })
+    ElMessage.success(message || '解绑成功')
+    await loadApis(apiMenuId.value)
+  } catch (err) {
+    ElMessage.error(err.message || '解绑功能失败')
+  } finally {
+    unbindingApiId.value = null
+  }
+}
+
 async function remove(row) {
   try {
     await ElMessageBox.confirm(`确定删除菜单「${row.name}」？`, '删除菜单', {
@@ -327,10 +420,11 @@ onMounted(load)
         <el-table-column label="更新时间" width="180">
           <template #default="{ row }">{{ formatTime(row.updatedDate) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="248" fixed="right">
+        <el-table-column label="操作" width="292" fixed="right">
           <template #default="{ row }">
             <div class="row-actions">
               <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+              <el-button link type="primary" @click="openApis(row)">功能</el-button>
               <el-button link type="primary" @click="openCreate(row)">添加下级菜单</el-button>
               <el-button link type="danger" @click="remove(row)">删除</el-button>
             </div>
@@ -384,6 +478,65 @@ onMounted(load)
         <el-button type="primary" :loading="saving" @click="submit">保存</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="apiVisible" :title="apiTitle" width="800px">
+      <div v-loading="apiLoading">
+        <div class="api-section">
+          <div class="api-section-title">已绑定（{{ bindingApis.length }}）</div>
+          <el-table :data="bindingApis" max-height="240" empty-text="暂无已绑定功能">
+            <el-table-column label="方法" width="96" align="center">
+              <template #default="{ row }">
+                <el-tag :type="methodTag(row.method)" size="small" effect="plain">
+                  {{ row.method || 'ANY' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="path" label="路径" min-width="220" show-overflow-tooltip />
+            <el-table-column prop="module" label="模块" width="120" show-overflow-tooltip />
+            <el-table-column prop="summary" label="说明" min-width="140" show-overflow-tooltip />
+            <el-table-column label="操作" width="88" align="center" fixed="right">
+              <template #default="{ row }">
+                <el-button
+                  link
+                  type="danger"
+                  :loading="unbindingApiId === row.id"
+                  @click="unbindApi(row)"
+                >
+                  解绑
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+        <div class="api-section">
+          <div class="api-section-title">未绑定（{{ notBindingApis.length }}）</div>
+          <el-table :data="notBindingApis" max-height="280" empty-text="暂无未绑定功能">
+            <el-table-column label="方法" width="96" align="center">
+              <template #default="{ row }">
+                <el-tag :type="methodTag(row.method)" size="small" effect="plain">
+                  {{ row.method || 'ANY' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="path" label="路径" min-width="220" show-overflow-tooltip />
+            <el-table-column prop="module" label="模块" width="120" show-overflow-tooltip />
+            <el-table-column prop="summary" label="说明" min-width="140" show-overflow-tooltip />
+            <el-table-column label="操作" width="88" align="center" fixed="right">
+              <template #default="{ row }">
+                <el-button
+                  link
+                  type="primary"
+                  :loading="bindingApiId === row.id"
+                  @click="bindApi(row)"
+                >
+                  绑定
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -404,5 +557,15 @@ onMounted(load)
 
 .cell-empty {
   color: var(--el-text-color-placeholder);
+}
+
+.api-section + .api-section {
+  margin-top: 16px;
+}
+
+.api-section-title {
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
 }
 </style>

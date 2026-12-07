@@ -1425,6 +1425,249 @@
                 "inheritPostProcessors": {},
                 "inheritPreProcessors": {}
               }
+            },
+            {
+              "name": "查询菜单功能",
+              "api": {
+                "id": "540000014",
+                "method": "get",
+                "path": "/menu/getMenuApis/{id}",
+                "parameters": {
+                  "path": [
+                    {
+                      "name": "id",
+                      "required": true,
+                      "enable": true,
+                      "description": "菜单主键",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "description": "菜单主键",
+                        "format": "int64"
+                      }
+                    }
+                  ]
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000014",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526040"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "none",
+                  "parameters": [],
+                  "required": false,
+                  "mediaType": "",
+                  "examples": [],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。按菜单返回已绑定和未绑定功能。data 为 MenuApisVO。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 150,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "绑定菜单功能",
+              "api": {
+                "id": "540000015",
+                "method": "post",
+                "path": "/menu/bindApi",
+                "parameters": {},
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000015",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526041"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "application/json",
+                  "parameters": [],
+                  "jsonSchema": {
+                    "$ref": "#/definitions/332526037"
+                  },
+                  "required": true,
+                  "mediaType": "",
+                  "examples": [
+                    {
+                      "mediaType": "application/json",
+                      "value": "{\n  \"menuId\": 13,\n  \"menuName\": \"查询\",\n  \"apiId\": 10,\n  \"path\": \"/ghost/user/page\",\n  \"method\": \"GET\"\n}",
+                      "name": "示例"
+                    }
+                  ],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。请求体是 MenuBindingApiDTO。同一菜单与接口已绑定且 deleted=0 时失败。成功时 data 为「绑定功能成功」。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 160,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "解绑菜单功能",
+              "api": {
+                "id": "540000016",
+                "method": "delete",
+                "path": "/menu/unbindApi",
+                "parameters": {},
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000016",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526041"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "application/json",
+                  "parameters": [],
+                  "jsonSchema": {
+                    "$ref": "#/definitions/332526037"
+                  },
+                  "required": true,
+                  "mediaType": "",
+                  "examples": [
+                    {
+                      "mediaType": "application/json",
+                      "value": "{\n  \"menuId\": 13,\n  \"menuName\": \"查询\",\n  \"apiId\": 10,\n  \"path\": \"/ghost/user/page\",\n  \"method\": \"GET\"\n}",
+                      "name": "示例"
+                    }
+                  ],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。请求体是 MenuBindingApiDTO，按 menuId 与 apiId 解绑，将 menu_api.deleted 置为 1。成功时 data 为「解绑成功」或「功能接口已解绑」。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 170,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
             }
           ]
         }
@@ -2634,6 +2877,47 @@
                   },
                   "visibility": "INHERITED",
                   "moduleId": 8885611
+                },
+                {
+                  "name": "MenuBindingApiDTO",
+                  "displayName": "MenuBindingApiDTO",
+                  "id": "#/definitions/332526037",
+                  "description": "菜单绑定或解绑功能的请求体。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "MenuBindingApiDTO",
+                      "description": "菜单绑定或解绑功能的请求体。",
+                      "type": "object",
+                      "properties": {
+                        "menuId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "菜单 ID"
+                        },
+                        "menuName": {
+                          "type": "string",
+                          "description": "菜单名称"
+                        },
+                        "apiId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "接口 ID"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": "接口路径"
+                        },
+                        "method": {
+                          "type": "string",
+                          "description": "接口方法"
+                        }
+                      },
+                      "x-apifox-folder": "菜单模块/请求体"
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
                 }
               ]
             },
@@ -2750,6 +3034,163 @@
                         "data": {
                           "description": "菜单",
                           "$ref": "#/definitions/332526032"
+                        }
+                      },
+                      "x-apifox-folder": "菜单模块/响应体"
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "ApiResourceVO",
+                  "displayName": "ApiResourceVO",
+                  "id": "#/definitions/332526038",
+                  "description": "菜单功能列表中的一条接口。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "ApiResourceVO",
+                      "description": "菜单功能列表中的一条接口。",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "接口 ID"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": "路径"
+                        },
+                        "method": {
+                          "type": "string",
+                          "description": "方法"
+                        },
+                        "module": {
+                          "type": "string",
+                          "description": "模块"
+                        },
+                        "summary": {
+                          "type": "string",
+                          "description": "说明"
+                        }
+                      },
+                      "x-apifox-folder": "菜单模块/响应体"
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "MenuApisVO",
+                  "displayName": "MenuApisVO",
+                  "id": "#/definitions/332526039",
+                  "description": "菜单已绑定和未绑定的功能。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "MenuApisVO",
+                      "description": "菜单已绑定和未绑定的功能。",
+                      "type": "object",
+                      "properties": {
+                        "menuId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "菜单 ID"
+                        },
+                        "menuName": {
+                          "type": "string",
+                          "description": "菜单名称"
+                        },
+                        "menuBindingApis": {
+                          "type": "array",
+                          "description": "已绑定功能",
+                          "items": {
+                            "$ref": "#/definitions/332526038"
+                          }
+                        },
+                        "menuNotBindingApis": {
+                          "type": "array",
+                          "description": "未绑定功能",
+                          "items": {
+                            "$ref": "#/definitions/332526038"
+                          }
+                        }
+                      },
+                      "x-apifox-folder": "菜单模块/响应体"
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "MenuApisResponse",
+                  "displayName": "MenuApisResponse",
+                  "id": "#/definitions/332526040",
+                  "description": "Response<MenuApisVO>。GET /ghost/menu/getMenuApis/{id}。成功时 code=200，message=运行成功。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "MenuApisResponse",
+                      "description": "Response<MenuApisVO>。GET /ghost/menu/getMenuApis/{id}。成功时 code=200，message=运行成功。",
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "description": "菜单功能",
+                          "$ref": "#/definitions/332526039"
+                        }
+                      },
+                      "x-apifox-folder": "菜单模块/响应体"
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "MenuBindResponse",
+                  "displayName": "MenuBindResponse",
+                  "id": "#/definitions/332526041",
+                  "description": "Response<String>。绑定成功时 data 为「绑定功能成功」。解绑成功时 data 为「解绑成功」或「功能接口已解绑」。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "MenuBindResponse",
+                      "description": "Response<String>。绑定成功时 data 为「绑定功能成功」。解绑成功时 data 为「解绑成功」或「功能接口已解绑」。",
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "type": "string",
+                          "description": "成功文案",
+                          "example": "绑定功能成功"
                         }
                       },
                       "x-apifox-folder": "菜单模块/响应体"

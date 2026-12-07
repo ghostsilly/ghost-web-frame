@@ -20,4 +20,9 @@
         </where>
         order by updated_date desc
     </select>
+    
+    <!-- 查询所有接口资源 -->
+    <select id="selectList" resultType="com.ghost.frame.modules.api.entity.ApiResource">
+        select * from api_resource where deleted = 0
+    </select>
 </mapper>

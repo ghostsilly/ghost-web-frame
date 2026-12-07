@@ -7,6 +7,8 @@ import com.ghost.frame.modules.api.entity.ApiResource;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 /**
  * API资源Mapper
  * @author 34592
@@ -15,4 +17,6 @@ import org.apache.ibatis.annotations.Param;
 public interface ApiResourceMapper extends BaseMapper<ApiResource> {
   
   Page<ApiResource> selectPageAll(Page<ApiResource> page,@Param("dto") ApiResourcePageDTO dto);
+
+  List<ApiResource> selectList();
 }

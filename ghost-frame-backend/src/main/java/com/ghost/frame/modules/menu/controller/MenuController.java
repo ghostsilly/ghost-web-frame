@@ -2,8 +2,10 @@ package com.ghost.frame.modules.menu.controller;
 
 import com.ghost.frame.modules.common.controller.BaseController;
 import com.ghost.frame.modules.common.entity.Response;
+import com.ghost.frame.modules.menu.dto.MenuBindingApiDTO;
 import com.ghost.frame.modules.menu.entity.Menu;
 import com.ghost.frame.modules.menu.service.MenuService;
+import com.ghost.frame.modules.menu.vo.MenuApisVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -88,5 +90,42 @@ public class MenuController extends BaseController {
   public Response<String> deleteById(@PathVariable Long id){
     menuService.deleteById(id);
     return Response.success("删除菜单成功");
+  }
+  
+  /**
+   * 根据菜单 ID 获取功能列表。
+   *
+   * @param id 菜单 ID
+   * @return 功能列表
+   */
+  @GetMapping("/getMenuApis/{id}")
+  @Operation(summary = "根据菜单ID获取功能列表")
+  public Response<MenuApisVO> getMenuApis(@PathVariable Long id) {
+    return Response.success(menuService.getMenuApis(id));
+  }
+  
+  /**
+   * 绑定功能接口。
+   *
+   * @param dto 绑定功能接口参数
+   * @return 绑定结果
+   */
+  @PostMapping("/bindApi")
+  @Operation(summary = "绑定功能接口")
+  public Response<String> bindApi(@RequestBody MenuBindingApiDTO dto) {
+    menuService.bindApi(dto);
+    return Response.success("绑定功能成功");
+  }
+  
+  /**
+   * 解绑功能接口。
+   *
+   * @param dto 解绑功能接口参数
+   * @return 解绑结果
+   */
+  @DeleteMapping("/unbindApi")
+  @Operation(summary = "解绑功能接口")
+  public Response<String> unbindApi(@RequestBody MenuBindingApiDTO dto) {
+    return Response.success(menuService.unbindApi(dto));
   }
 }
