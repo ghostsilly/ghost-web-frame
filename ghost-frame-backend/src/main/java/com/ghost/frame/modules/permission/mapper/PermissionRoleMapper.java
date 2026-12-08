@@ -23,13 +23,4 @@ public interface PermissionRoleMapper extends BaseMapper<PermissionRole> {
    * @return 权限角色分页结果
    */
   IPage<PermissionRole> pagePermissionRole(Page<PermissionRole> permissionRolePage, @Param("roleName") String roleName);
-
-  /**
-   * 校验权限角色名是否重复。
-   *
-   * @param name 权限角色名
-   * @param code 权限角色码
-   * @return 权限角色名重复数量
-   */
-  int selectNameOrCodeCount(String name, String code);
 }

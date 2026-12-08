@@ -32,7 +32,7 @@ com.ghost.frame
     ├── user/        用户与鉴权：controller / service / entity / mapper / dto / vo / enums
     ├── api/         接口资源池：controller / service / entity / mapper / dto / vo / enums
     ├── menu/        菜单：列表、增删改查，以及功能查询、绑定、解绑
-    └── permission/  权限角色：实体与 Mapper 已有，控制器无接口
+    └── permission/  权限角色：分页、保存、详情、删除，以及角色与菜单。用户与角色无接口
 ```
 
 新增业务时在 `modules/` 下新建模块子包，不要把类直接散落在 `modules/` 下。
@@ -110,9 +110,16 @@ access token 有效期 6 小时（`jwt.expiration-ms: 21600000`），refresh tok
 - `POST /ghost/menu/bindApi`：绑定功能。请求体是 `MenuBindingApiDTO`（`menuId`、`menuName`、`apiId`、`path`、`method`）。成功时 `data` 为「绑定功能成功」
 - `DELETE /ghost/menu/unbindApi`：解绑功能。请求体同样是 `MenuBindingApiDTO`。成功时 `data` 为「解绑成功」或「功能接口已解绑」
 
-权限角色（`modules/permission`）只有实体和空控制器，还没有可调用的接口。
+权限角色（`modules/permission`），需登录：
 
-Apifox 只维护 `ghost-frame-backend/apifox/ghost_frame.apifox.json`。导入时环境地址是 `http://localhost:10588/ghost`，文件里的路径不再重复 `/ghost`。菜单接口在「菜单管理」目录，模型在「菜单模块」。
+- `GET /ghost/permission-role/page`：分页查询。Query 为 `pageNum`、`pageSize`、`roleName`。返回 `PageResult<PermissionRole>`
+- `POST /ghost/permission-role/save`：新增或更新。请求体是 `PermissionRoleAndMenuDTO`（`roleId`、`roleName`、`roleCode`、`status`、`remark`、`roleBindMenuDTOList`）。无 `roleId` 为新增，`data` 为「新增成功」；有 `roleId` 为更新，`data` 为「更新成功」。菜单项含 `menuId`、`menuName`、`menuType`、`routeName`。更新时按差集同步角色菜单，关联行物理删除
+- `GET /ghost/permission-role/getById/{id}`：返回 `RoleMenuVO`，含 `bindMenuVOList`
+- `DELETE /ghost/permission-role/delete/{id}`：物理删除角色。`data` 为「删除成功」。不删除角色菜单关联
+
+用户与权限角色还没有接口。
+
+Apifox 只维护 `ghost-frame-backend/apifox/ghost_frame.apifox.json`。导入时环境地址是 `http://localhost:10588/ghost`，文件里的路径不再重复 `/ghost`。菜单接口在「菜单管理」目录，模型在「菜单模块」。权限角色接口在「权限角色管理」目录，模型在「权限角色模块」。
 
 扫描只收录 `/ghost` 前缀下的路由，`/v3/api-docs`、`/doc.html`、`/webjars`、`/error` 等框架端点自动排除。表里的「删除」只把 `status` 置为 0，不物理删除记录——后续权限表要按 `id` 引用这张表。`remark` 字段由人工维护，扫描同步不会覆盖它。
 
@@ -131,7 +138,7 @@ npm run dev
 
 登录态放在 `localStorage`：access token 键名 `ghost-token`，refresh token 键名 `ghost-refresh-token`。access token 过期或接口返回 401 时，前端会先调 `/ghost/auth/refresh`，再重放原来的请求。未登录访问首页会跳到登录页。
 
-前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出。侧栏有「首页」，以及「系统管理」下的「用户管理」（`/admin/users`）、「菜单管理」（`/admin/menus`）和「功能管理」（`/admin/api-resources`）。这些页面没有单独的页头标题，筛选栏直接放在内容区。菜单管理按名称查询后在页面上组成树，功能弹窗可以绑定和解绑接口。功能管理可按路径、方法、模块筛选并分页，扫描按钮在筛选栏下方。业务失败时提示 `Response.message`；`code` 为 500 且内容是框架原文时，唯一键冲突显示「数据已存在」，其余显示「服务器错误」。窗口窄于 768px 时侧栏默认收起。`ADMIN` 与 `SUPER_ADMIN` 登录后进入 `/admin`，普通用户进入首页；角色不参与接口鉴权，已登录的普通用户也能打开 `/admin`。
+前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出。侧栏有「首页」，以及「系统管理」下的「用户管理」（`/admin/users`）、「角色管理」（`/admin/roles`）、「菜单管理」（`/admin/menus`）和「功能管理」（`/admin/api-resources`）。这些页面没有单独的页头标题，筛选栏直接放在内容区。角色管理按名称分页，新增和编辑弹窗左侧是角色字段，右侧用菜单树做授权。菜单管理按名称查询后在页面上组成树，功能弹窗可以绑定和解绑接口。功能管理可按路径、方法、模块筛选并分页，扫描按钮在筛选栏下方。业务失败时提示 `Response.message`；`code` 为 500 且内容是框架原文时，唯一键冲突显示「数据已存在」，其余显示「服务器错误」。窗口窄于 768px 时侧栏默认收起。`ADMIN` 与 `SUPER_ADMIN` 登录后进入 `/admin`，普通用户进入首页；角色不参与接口鉴权，已登录的普通用户也能打开 `/admin`。
 
 管理后台的页面目录与侧栏同层：顶层菜单直接放在 `src/views/admin/`，分组菜单先建一级目录，每个菜单项再单独一个目录。
 
@@ -140,6 +147,7 @@ src/views/admin/
 ├── DashboardView.vue                      # 首页
 └── system/                                # 系统管理
     ├── user/UserPageView.vue              # 用户管理
+    ├── role/RolePageView.vue              # 角色管理
     ├── menu/MenuPageView.vue              # 菜单管理
     └── api-resource/ApiResourceView.vue   # 功能管理
 ```
@@ -167,7 +175,7 @@ src/views/admin/
 
 阶段 7a 的代码已落地、尚未单独验收：按业务模块分包、接口资源池三接口、用户分页、Apifox 导入文件、Element Plus 管理后台（首页、用户管理、功能管理）。
 
-阶段 7b 进行中：菜单、菜单与接口、权限角色、角色菜单、用户角色五张表已有脚本。菜单提供列表、新增、详情、修改和删除，以及功能查询、绑定、解绑；管理后台有树形菜单页和功能弹窗。`menu` 已去掉图标字段。权限角色还没有接口。解绑后再绑定同一对菜单和接口会撞上 `menu_api` 唯一索引。接口级校验（阶段 7c）未开始。菜单也还没有按权限过滤。
+阶段 7b 进行中：菜单、菜单与接口、权限角色、角色菜单、用户角色五张表已有脚本。菜单提供列表、新增、详情、修改和删除，以及功能查询、绑定、解绑；管理后台有树形菜单页和功能弹窗。`menu` 已去掉图标字段。权限角色提供分页、保存、详情和删除，保存同时维护角色菜单；管理后台有角色管理页。用户与角色还没有接口。解绑后再绑定同一对菜单和接口会撞上 `menu_api` 唯一索引。接口级校验（阶段 7c）未开始。菜单也还没有按权限过滤。
 
 ## 开发约定
 

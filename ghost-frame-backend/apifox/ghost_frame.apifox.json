@@ -1670,6 +1670,412 @@
               }
             }
           ]
+        },
+        {
+          "name": "权限角色管理",
+          "id": 99629004,
+          "auth": {},
+          "securityScheme": {},
+          "parentId": 0,
+          "serverId": "",
+          "description": "",
+          "identityPattern": {
+            "httpApi": {
+              "type": "inherit",
+              "bodyType": "",
+              "fields": []
+            }
+          },
+          "shareSettings": {},
+          "visibility": "INHERITED",
+          "moduleId": 8885611,
+          "preProcessors": [
+            {
+              "id": "inheritProcessors",
+              "type": "inheritProcessors",
+              "data": {}
+            }
+          ],
+          "postProcessors": [
+            {
+              "id": "inheritProcessors",
+              "type": "inheritProcessors",
+              "data": {}
+            }
+          ],
+          "inheritPostProcessors": {},
+          "inheritPreProcessors": {},
+          "items": [
+            {
+              "name": "分页查询权限角色",
+              "api": {
+                "id": "540000017",
+                "method": "get",
+                "path": "/permission-role/page",
+                "parameters": {
+                  "header": [],
+                  "query": [
+                    {
+                      "name": "pageNum",
+                      "required": false,
+                      "enable": true,
+                      "description": "当前页码",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "当前页码",
+                        "default": 1,
+                        "minimum": 1
+                      }
+                    },
+                    {
+                      "name": "pageSize",
+                      "required": false,
+                      "enable": true,
+                      "description": "每页大小",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "每页大小",
+                        "default": 10,
+                        "minimum": 1
+                      }
+                    },
+                    {
+                      "name": "roleName",
+                      "required": false,
+                      "enable": true,
+                      "description": "角色名称",
+                      "type": "string",
+                      "schema": {
+                        "type": "string",
+                        "description": "角色名称，按 name 模糊匹配"
+                      }
+                    }
+                  ]
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000017",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526054"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "none",
+                  "parameters": [],
+                  "required": false,
+                  "mediaType": "",
+                  "examples": [],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。Query 为 pageNum、pageSize、roleName。roleName 按 name 模糊查询。返回 PageResult<PermissionRole>，只含 deleted=0，按 updated_date 倒序。status 为 ENABLED/DISABLED。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 180,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "保存权限角色",
+              "api": {
+                "id": "540000018",
+                "method": "post",
+                "path": "/permission-role/save",
+                "parameters": {
+                  "header": []
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000018",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526057"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "application/json",
+                  "parameters": [],
+                  "jsonSchema": {
+                    "$ref": "#/definitions/332526052"
+                  },
+                  "required": true,
+                  "mediaType": "",
+                  "examples": [
+                    {
+                      "mediaType": "application/json",
+                      "value": "{\n  \"roleName\": \"测试角色\",\n  \"roleCode\": \"test_role\",\n  \"status\": \"ENABLED\",\n  \"remark\": \"备注\",\n  \"roleBindMenuDTOList\": [\n    {\n      \"menuId\": 1,\n      \"menuName\": \"系统管理\",\n      \"menuType\": \"DIR\",\n      \"routeName\": null\n    }\n  ]\n}",
+                      "name": "新增"
+                    },
+                    {
+                      "mediaType": "application/json",
+                      "value": "{\n  \"roleId\": 1,\n  \"roleName\": \"测试角色\",\n  \"roleCode\": \"test_role\",\n  \"status\": \"ENABLED\",\n  \"remark\": \"备注\",\n  \"roleBindMenuDTOList\": []\n}",
+                      "name": "更新"
+                    }
+                  ],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。请求体是 PermissionRoleAndMenuDTO。无 roleId 为新增，成功时 data 为「新增成功」；有 roleId 为更新，成功时 data 为「更新成功」。名称或编码与未删除角色重复时失败。更新按菜单差集同步 permission_role_menu：请求里没有的关联物理删除，两边都有的不改，多出来的插入。roleBindMenuDTOList 为空表示清空该角色的菜单。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 190,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "根据id获取权限角色",
+              "api": {
+                "id": "540000019",
+                "method": "get",
+                "path": "/permission-role/getById/{id}",
+                "parameters": {
+                  "path": [
+                    {
+                      "name": "id",
+                      "required": true,
+                      "enable": true,
+                      "description": "权限角色主键",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "description": "权限角色主键",
+                        "format": "int64"
+                      }
+                    }
+                  ]
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000019",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526058"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "none",
+                  "parameters": [],
+                  "required": false,
+                  "mediaType": "",
+                  "examples": [],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。返回 RoleMenuVO，含 bindMenuVOList。bindMenuVOList 的 id 是菜单 ID。角色不存在时失败。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 200,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "删除权限角色",
+              "api": {
+                "id": "540000020",
+                "method": "delete",
+                "path": "/permission-role/delete/{id}",
+                "parameters": {
+                  "path": [
+                    {
+                      "name": "id",
+                      "required": true,
+                      "enable": true,
+                      "description": "权限角色主键",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "description": "权限角色主键",
+                        "format": "int64"
+                      }
+                    }
+                  ]
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000020",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526061"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "none",
+                  "parameters": [],
+                  "required": false,
+                  "mediaType": "",
+                  "examples": [],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。按主键物理删除权限角色。成功时 data 为「删除成功」。不删除 permission_role_menu。角色不存在时失败。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 210,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            }
+          ]
         }
       ]
     }
@@ -3194,6 +3600,514 @@
                         }
                       },
                       "x-apifox-folder": "菜单模块/响应体"
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 22049200,
+          "name": "权限角色模块",
+          "visibility": "INHERITED",
+          "moduleId": 8885611,
+          "items": [
+            {
+              "id": 22049201,
+              "name": "请求体",
+              "visibility": "INHERITED",
+              "moduleId": 8885611,
+              "items": [
+                {
+                  "name": "PermissionRolePageDTO",
+                  "displayName": "PermissionRolePageDTO",
+                  "id": "#/definitions/332526050",
+                  "description": "权限角色分页查询参数。GET /ghost/permission-role/page，Query 参数，不是 JSON Body。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "PermissionRolePageDTO",
+                      "description": "权限角色分页查询参数。GET /ghost/permission-role/page，Query 参数，不是 JSON Body。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/请求体",
+                      "properties": {
+                        "pageNum": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "当前页码",
+                          "default": 1,
+                          "minimum": 1
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "每页大小",
+                          "default": 10,
+                          "minimum": 1
+                        },
+                        "roleName": {
+                          "type": "string",
+                          "description": "角色名称，按 name 模糊匹配"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "PermissionRoleStatus",
+                  "displayName": "PermissionRoleStatus",
+                  "id": "#/definitions/332526051",
+                  "description": "权限角色状态。JSON 为枚举名。ENABLED 启用（库值 1），DISABLED 停用（库值 0）。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "PermissionRoleStatus",
+                      "description": "权限角色状态。JSON 为枚举名。ENABLED 启用（库值 1），DISABLED 停用（库值 0）。",
+                      "type": "string",
+                      "x-apifox-folder": "权限角色模块/请求体",
+                      "enum": [
+                        "ENABLED",
+                        "DISABLED"
+                      ]
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "PermissionRoleAndMenuDTO",
+                  "displayName": "PermissionRoleAndMenuDTO",
+                  "id": "#/definitions/332526052",
+                  "description": "保存权限角色的请求体。无 roleId 为新增，有 roleId 为更新。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "PermissionRoleAndMenuDTO",
+                      "description": "保存权限角色的请求体。无 roleId 为新增，有 roleId 为更新。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/请求体",
+                      "properties": {
+                        "roleId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "角色 ID。新增不传，更新必传"
+                        },
+                        "roleName": {
+                          "type": "string",
+                          "description": "角色名称"
+                        },
+                        "roleCode": {
+                          "type": "string",
+                          "description": "角色编码"
+                        },
+                        "status": {
+                          "description": "状态",
+                          "$ref": "#/definitions/332526051"
+                        },
+                        "remark": {
+                          "type": "string",
+                          "description": "备注"
+                        },
+                        "roleBindMenuDTOList": {
+                          "type": "array",
+                          "description": "角色绑定菜单。空数组表示清空该角色的菜单",
+                          "items": {
+                            "$ref": "#/definitions/332526053"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "RoleBindMenuDTO",
+                  "displayName": "RoleBindMenuDTO",
+                  "id": "#/definitions/332526053",
+                  "description": "保存时提交的菜单项。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "RoleBindMenuDTO",
+                      "description": "保存时提交的菜单项。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/请求体",
+                      "properties": {
+                        "menuId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "菜单 ID"
+                        },
+                        "menuName": {
+                          "type": "string",
+                          "description": "菜单名称"
+                        },
+                        "menuType": {
+                          "description": "菜单类型",
+                          "$ref": "#/definitions/332526030"
+                        },
+                        "routeName": {
+                          "type": "string",
+                          "description": "前端路由 name。目录和按钮可为空"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                }
+              ]
+            },
+            {
+              "id": 22049202,
+              "name": "响应体",
+              "visibility": "INHERITED",
+              "moduleId": 8885611,
+              "items": [
+                {
+                  "name": "PermissionRolePageResponse",
+                  "displayName": "PermissionRolePageResponse",
+                  "id": "#/definitions/332526054",
+                  "description": "Response<PageResult<PermissionRole>>。GET /ghost/permission-role/page。成功时 code=200，message=运行成功。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "PermissionRolePageResponse",
+                      "description": "Response<PageResult<PermissionRole>>。GET /ghost/permission-role/page。成功时 code=200，message=运行成功。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/响应体",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "description": "分页数据",
+                          "$ref": "#/definitions/332526055"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "PermissionRolePageResult",
+                  "displayName": "PermissionRolePageResult",
+                  "id": "#/definitions/332526055",
+                  "description": "分页结果 PageResult<PermissionRole>",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "PermissionRolePageResult",
+                      "description": "分页结果 PageResult<PermissionRole>",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/响应体",
+                      "properties": {
+                        "current": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "当前页码"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "每页条数"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总记录数"
+                        },
+                        "pages": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "总页数"
+                        },
+                        "records": {
+                          "type": "array",
+                          "description": "数据列表",
+                          "items": {
+                            "$ref": "#/definitions/332526056"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "PermissionRole",
+                  "displayName": "PermissionRole",
+                  "id": "#/definitions/332526056",
+                  "description": "权限角色。含 BaseEntity 公共字段。分页列表的行。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "PermissionRole",
+                      "description": "权限角色。含 BaseEntity 公共字段。分页列表的行。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/响应体",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "主键"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "角色名称"
+                        },
+                        "code": {
+                          "type": "string",
+                          "description": "角色编码"
+                        },
+                        "status": {
+                          "description": "状态",
+                          "$ref": "#/definitions/332526051"
+                        },
+                        "createdDate": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "创建时间"
+                        },
+                        "createdBy": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "创建人"
+                        },
+                        "updatedDate": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "修改时间"
+                        },
+                        "updatedBy": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "修改人"
+                        },
+                        "deleted": {
+                          "description": "删除状态",
+                          "$ref": "#/definitions/332526011"
+                        },
+                        "remark": {
+                          "type": "string",
+                          "description": "备注"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "PermissionRoleSaveResponse",
+                  "displayName": "PermissionRoleSaveResponse",
+                  "id": "#/definitions/332526057",
+                  "description": "Response<String>。POST /ghost/permission-role/save。新增时 data 为「新增成功」，更新时 data 为「更新成功」。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "PermissionRoleSaveResponse",
+                      "description": "Response<String>。POST /ghost/permission-role/save。新增时 data 为「新增成功」，更新时 data 为「更新成功」。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/响应体",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "type": "string",
+                          "description": "成功文案",
+                          "example": "新增成功"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "RoleMenuResponse",
+                  "displayName": "RoleMenuResponse",
+                  "id": "#/definitions/332526058",
+                  "description": "Response<RoleMenuVO>。GET /ghost/permission-role/getById/{id}。成功时 code=200，message=运行成功。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "RoleMenuResponse",
+                      "description": "Response<RoleMenuVO>。GET /ghost/permission-role/getById/{id}。成功时 code=200，message=运行成功。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/响应体",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "description": "角色及已授权菜单",
+                          "$ref": "#/definitions/332526059"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "RoleMenuVO",
+                  "displayName": "RoleMenuVO",
+                  "id": "#/definitions/332526059",
+                  "description": "权限角色详情。含已授权菜单。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "RoleMenuVO",
+                      "description": "权限角色详情。含已授权菜单。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/响应体",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "角色 ID"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "角色名称"
+                        },
+                        "code": {
+                          "type": "string",
+                          "description": "角色编码"
+                        },
+                        "status": {
+                          "description": "角色状态",
+                          "$ref": "#/definitions/332526051"
+                        },
+                        "remark": {
+                          "type": "string",
+                          "description": "角色备注"
+                        },
+                        "bindMenuVOList": {
+                          "type": "array",
+                          "description": "已授权菜单",
+                          "items": {
+                            "$ref": "#/definitions/332526060"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "BindMenuVO",
+                  "displayName": "BindMenuVO",
+                  "id": "#/definitions/332526060",
+                  "description": "已授权菜单。id 是菜单 ID。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "BindMenuVO",
+                      "description": "已授权菜单。id 是菜单 ID。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/响应体",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "菜单 ID"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "菜单名称"
+                        },
+                        "type": {
+                          "description": "菜单类型",
+                          "$ref": "#/definitions/332526030"
+                        },
+                        "routeName": {
+                          "type": "string",
+                          "description": "前端路由 name"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "PermissionRoleDeleteResponse",
+                  "displayName": "PermissionRoleDeleteResponse",
+                  "id": "#/definitions/332526061",
+                  "description": "Response<String>。DELETE /ghost/permission-role/delete/{id}。成功时 data 为「删除成功」。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "PermissionRoleDeleteResponse",
+                      "description": "Response<String>。DELETE /ghost/permission-role/delete/{id}。成功时 data 为「删除成功」。",
+                      "type": "object",
+                      "x-apifox-folder": "权限角色模块/响应体",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "type": "string",
+                          "description": "成功文案",
+                          "example": "删除成功"
+                        }
+                      }
                     }
                   },
                   "visibility": "INHERITED",
