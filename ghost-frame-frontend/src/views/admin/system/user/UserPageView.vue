@@ -14,7 +14,7 @@ const detail = ref(null)
 
 const query = reactive({
   pageNum: 1,
-  pageSize: 10,
+  pageSize: 20,
   username: '',
   nickname: '',
   status: '',
@@ -111,7 +111,7 @@ onMounted(load)
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column prop="nickname" label="昵称" min-width="120" />
         <el-table-column prop="username" label="用户名" min-width="120" />
-        <el-table-column label="角色" width="120">
+        <el-table-column label="账户" width="120">
           <template #default="{ row }">{{ roleLabel(row.role) }}</template>
         </el-table-column>
         <el-table-column label="状态" width="100">
@@ -140,7 +140,7 @@ onMounted(load)
           layout="total, sizes, prev, pager, next"
           :current-page="query.pageNum"
           :page-size="query.pageSize"
-          :page-sizes="[10, 20, 50]"
+          :page-sizes="[20, 50, 100]"
           :total="total"
           @current-change="onPageChange"
           @size-change="onSizeChange"
@@ -154,7 +154,7 @@ onMounted(load)
           <el-descriptions-item label="用户ID">{{ detail.id }}</el-descriptions-item>
           <el-descriptions-item label="昵称">{{ detail.nickName }}</el-descriptions-item>
           <el-descriptions-item label="用户名">{{ detail.username }}</el-descriptions-item>
-          <el-descriptions-item label="角色">{{ roleLabel(detail.role) }}</el-descriptions-item>
+          <el-descriptions-item label="账户">{{ roleLabel(detail.role) }}</el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag :type="detail.status === 'LOCKED' ? 'danger' : 'success'">
               {{ statusLabel(detail.status) }}

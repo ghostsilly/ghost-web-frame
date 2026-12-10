@@ -40,6 +40,12 @@ const unbindingApiId = ref(null)
 const bindingApis = ref([])
 const notBindingApis = ref([])
 
+const apiQuery = reactive({
+  method: '',
+  path: '',
+  module: '',
+})
+
 const query = reactive({
   menuName: '',
 })
@@ -48,6 +54,19 @@ const form = reactive(emptyForm())
 
 const dialogTitle = computed(() => (form.id ? '编辑菜单' : '新增菜单'))
 const apiTitle = computed(() => (apiMenuName.value ? `${apiMenuName.value}的功能` : '功能'))
+
+const filteredNotBindingApis = computed(() => {
+  const method = apiQuery.method
+  const path = apiQuery.path.trim().toLowerCase()
+  const moduleName = apiQuery.module.trim().toLowerCase()
+  return notBindingApis.value.filter((item) => {
+    const methodMatched = !method || item.method === method
+    const pathMatched = !path || String(item.path || '').toLowerCase().includes(path)
+    const moduleMatched = !moduleName
+      || String(item.module || '').toLowerCase().includes(moduleName)
+    return methodMatched && pathMatched && moduleMatched
+  })
+})
 
 const parentChoices = computed(() =>
   directories.value.filter((item) => item.id !== form.id),
@@ -329,11 +348,18 @@ async function submit() {
   }
 }
 
+function resetApiQuery() {
+  apiQuery.method = ''
+  apiQuery.path = ''
+  apiQuery.module = ''
+}
+
 async function openApis(row) {
   apiMenuId.value = row.id
   apiMenuName.value = row.name ?? ''
   bindingApis.value = []
   notBindingApis.value = []
+  resetApiQuery()
   apiVisible.value = true
   apiLoading.value = true
   try {
@@ -559,8 +585,26 @@ onMounted(load)
           </el-table>
         </div>
         <div class="api-section">
-          <div class="api-section-title">未绑定（{{ notBindingApis.length }}）</div>
-          <el-table :data="notBindingApis" max-height="280" empty-text="暂无未绑定功能">
+          <div class="api-section-title">未绑定（{{ filteredNotBindingApis.length }}）</div>
+          <el-form class="api-query" @submit.prevent>
+            <el-form-item label="方法">
+              <el-select v-model="apiQuery.method" clearable placeholder="全部">
+                <el-option label="GET" value="GET" />
+                <el-option label="POST" value="POST" />
+                <el-option label="PUT" value="PUT" />
+                <el-option label="PATCH" value="PATCH" />
+                <el-option label="DELETE" value="DELETE" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="路径" class="api-query-grow">
+              <el-input v-model="apiQuery.path" clearable placeholder="路径" />
+            </el-form-item>
+            <el-form-item label="模块" class="api-query-grow">
+              <el-input v-model="apiQuery.module" clearable placeholder="模块" />
+            </el-form-item>
+            <el-button @click="resetApiQuery">重置</el-button>
+          </el-form>
+          <el-table :data="filteredNotBindingApis" max-height="280" empty-text="暂无未绑定功能">
             <el-table-column label="方法" width="96" align="center">
               <template #default="{ row }">
                 <el-tag :type="methodTag(row.method)" size="small" effect="plain">
@@ -614,12 +658,42 @@ onMounted(load)
 }
 
 .api-section + .api-section {
-  margin-top: 16px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--el-border-color-lighter);
 }
 
 .api-section-title {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   font-weight: 600;
   color: var(--el-text-color-primary);
+}
+
+.api-query {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.api-query :deep(.el-form-item) {
+  margin: 0;
+}
+
+.api-query :deep(.el-form-item__label) {
+  padding-right: 8px;
+}
+
+.api-query :deep(.el-select) {
+  width: 112px;
+}
+
+.api-query-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.api-query-grow :deep(.el-input) {
+  width: 100%;
 }
 </style>

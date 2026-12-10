@@ -183,6 +183,14 @@ onBeforeUnmount(() => {
 }
 
 .admin-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   background: var(--el-fill-color-lighter);
+}
+
+.admin-main > :deep(*) {
+  flex: 1;
+  min-height: 0;
 }
 </style>

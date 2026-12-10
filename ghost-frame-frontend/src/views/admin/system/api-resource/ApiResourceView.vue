@@ -15,7 +15,7 @@ const diff = ref(null)
 
 const query = reactive({
   pageNum: 1,
-  pageSize: 10,
+  pageSize: 20,
   path: '',
   method: '',
   module: '',
@@ -288,7 +288,7 @@ onMounted(loadList)
       </template>
     </el-dialog>
 
-    <el-card shadow="never">
+    <el-card class="api-card" shadow="never">
       <el-form :inline="true" class="query-form" @submit.prevent="search">
         <el-form-item label="方法">
           <el-select v-model="query.method" clearable placeholder="全部" style="width: 120px">
@@ -313,10 +313,12 @@ onMounted(loadList)
       <div class="scan-bar">
         <el-button :loading="scanLoading" @click="scan">扫描接口</el-button>
       </div>
+      <div class="table-wrap">
       <el-table
         v-loading="listLoading"
         class="resource-table"
         :data="resources"
+        height="100%"
         stripe
         :empty-text="listLoading ? ' ' : '暂无已入库接口'"
       >
@@ -344,13 +346,14 @@ onMounted(loadList)
           </template>
         </el-table-column>
       </el-table>
+      </div>
       <div class="pager">
         <el-pagination
           background
           layout="total, sizes, prev, pager, next"
           :current-page="query.pageNum"
           :page-size="query.pageSize"
-          :page-sizes="[10, 20, 50]"
+          :page-sizes="[20, 50, 100]"
           :total="total"
           @current-change="onPageChange"
           @size-change="onSizeChange"
@@ -361,6 +364,32 @@ onMounted(loadList)
 </template>
 
 <style scoped>
+.api-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.api-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.api-card :deep(.el-card__body) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.table-wrap {
+  flex: 1;
+  min-height: 0;
+}
+
 .query-form {
   margin-bottom: 0;
 }

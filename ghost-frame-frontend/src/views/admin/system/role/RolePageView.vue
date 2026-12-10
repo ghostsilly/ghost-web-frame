@@ -29,7 +29,7 @@ const expandedMenuIds = ref([])
 
 const query = reactive({
   pageNum: 1,
-  pageSize: 10,
+  pageSize: 20,
   roleName: '',
 })
 
@@ -335,7 +335,7 @@ onMounted(load)
           layout="total, sizes, prev, pager, next"
           :current-page="query.pageNum"
           :page-size="query.pageSize"
-          :page-sizes="[10, 20, 50]"
+          :page-sizes="[20, 50, 100]"
           :total="total"
           @current-change="onPageChange"
           @size-change="onSizeChange"
