@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/message/style/css'
 import 'element-plus/es/components/message-box/style/css'
@@ -27,7 +27,7 @@ const loading = ref(false)
 const saving = ref(false)
 const records = ref([])
 const directories = ref([])
-const tableKey = ref(0)
+const menuList = ref([])
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 const formRef = ref()
@@ -66,6 +66,10 @@ const nameById = computed(() => {
 
 const treeData = computed(() => buildMenuTree(records.value))
 
+const defaultExpandLevel = 3
+const expandInitialized = ref(false)
+const tableRef = ref()
+
 function buildMenuTree(list) {
   const nodes = list.map((item) => ({ ...item }))
   const byId = new Map(nodes.map((item) => [item.id, item]))
@@ -83,6 +87,36 @@ function buildMenuTree(list) {
   }
   sortMenuNodes(roots)
   return roots
+}
+
+function expandKeys(nodes, level, depth = 1, keys = []) {
+  for (const item of nodes) {
+    if (depth < level && item.children?.length) {
+      keys.push(String(item.id))
+      expandKeys(item.children, level, depth + 1, keys)
+    }
+  }
+  return keys
+}
+
+async function expandDefault(nodes) {
+  if (expandInitialized.value) {
+    return
+  }
+  expandInitialized.value = true
+  const keys = new Set(expandKeys(nodes, defaultExpandLevel))
+  await nextTick()
+  const walk = (list) => {
+    for (const item of list) {
+      if (keys.has(String(item.id))) {
+        tableRef.value?.toggleRowExpansion(item, true)
+      }
+      if (item.children?.length) {
+        walk(item.children)
+      }
+    }
+  }
+  walk(nodes)
 }
 
 function sortMenuNodes(nodes) {
@@ -163,6 +197,21 @@ function resetForm(source) {
   form.remark = next.remark ?? ''
 }
 
+function nextSortOrder(parentId) {
+  const siblings = menuList.value.filter((item) => (item.parentId ?? null) === (parentId ?? null))
+  if (!siblings.length) {
+    return 0
+  }
+  return siblings.reduce((max, item) => Math.max(max, item.sortOrder ?? 0), 0) + 1
+}
+
+function onParentChange(parentId) {
+  if (form.id) {
+    return
+  }
+  form.sortOrder = nextSortOrder(parentId ?? null)
+}
+
 function onTypeChange(type) {
   if (type !== 'PAGE') {
     form.routeName = ''
@@ -184,6 +233,7 @@ function toPayload() {
 async function loadDirectories() {
   const data = await listMenus()
   const list = Array.isArray(data) ? data : []
+  menuList.value = list
   directories.value = list.filter((item) => item.type === 'DIR')
 }
 
@@ -194,7 +244,7 @@ async function load() {
       menuName: query.menuName || undefined,
     })
     records.value = Array.isArray(data) ? data : []
-    tableKey.value += 1
+    await expandDefault(buildMenuTree(records.value))
   } catch (err) {
     records.value = []
     ElMessage.error(err.message || '查询菜单失败')
@@ -232,6 +282,7 @@ async function openCreate(parent) {
     if (parent?.id) {
       form.parentId = parent.id
     }
+    onParentChange(form.parentId)
   } catch (err) {
     ElMessage.error(err.message || '查询父菜单失败')
   } finally {
@@ -382,13 +433,12 @@ onMounted(load)
       </div>
 
       <el-table
-        :key="tableKey"
+        ref="tableRef"
         v-loading="loading"
         class="menu-table"
         :data="treeData"
         row-key="id"
         border
-        default-expand-all
         :tree-props="{ children: 'children' }"
       >
         <el-table-column prop="name" label="名称" min-width="220" />
@@ -453,7 +503,7 @@ onMounted(load)
             </el-select>
           </el-form-item>
           <el-form-item label="父菜单">
-            <el-select v-model="form.parentId" clearable placeholder="根节点">
+            <el-select v-model="form.parentId" clearable placeholder="根节点" @change="onParentChange">
               <el-option
                 v-for="item in parentChoices"
                 :key="item.id"
@@ -547,6 +597,10 @@ onMounted(load)
 
 .menu-table {
   width: 100%;
+}
+
+.menu-table :deep(.el-scrollbar__view) {
+  padding-bottom: 12px;
 }
 
 .row-actions {

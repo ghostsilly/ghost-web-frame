@@ -8,13 +8,13 @@
         select * from api_resource
         <where>
             <if test="dto.path != null and dto.path != ''">
-                and path = #{dto.path}
+                and path like CONCAT('%', #{dto.path}, '%')
             </if>
             <if test="dto.method != null and dto.method != ''">
                 and method = #{dto.method}
             </if>
             <if test="dto.module != null and dto.module != ''">
-                and module = #{dto.module}
+                and module like CONCAT('%', #{dto.module}, '%')
             </if>
             and deleted = 0
         </where>

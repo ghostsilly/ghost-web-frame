@@ -63,13 +63,13 @@
         from user
         <where>
             <if test="dto.username != null and dto.username != ''">
-                username = #{dto.username}
+                username like CONCAT('%', #{dto.username}, '%')
             </if>
             <if test="dto.nickname != null and dto.nickname != ''">
-                nickname = #{dto.nickname}
+                and nickname like CONCAT('%', #{dto.nickname}, '%')
             </if>
             <if test="dto.status != null and dto.status != ''">
-                status = #{dto.status}
+                and status = #{dto.status}
             </if>
             and deleted = 0
         </where>

@@ -89,11 +89,11 @@ onMounted(load)
   <div class="user-page">
     <el-card shadow="never">
       <el-form :inline="true" @submit.prevent="search">
-        <el-form-item label="用户名">
-          <el-input v-model="query.username" clearable placeholder="用户名" />
-        </el-form-item>
         <el-form-item label="昵称">
           <el-input v-model="query.nickname" clearable placeholder="昵称" />
+        </el-form-item>
+        <el-form-item label="用户名">
+          <el-input v-model="query.username" clearable placeholder="用户名" />
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="query.status" clearable placeholder="全部" style="width: 140px">

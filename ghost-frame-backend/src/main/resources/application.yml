@@ -1,6 +1,6 @@
 # 服务端口
 server:
-  port: 10588
+  port: 10560
 # 服务名称
 spring:
   application:
@@ -10,8 +10,11 @@ spring:
     active: local
   # 数据源配置
   datasource:
+    # 数据库连接URL
     url: jdbc:mysql://localhost:3306/silly_ghost_frame
     driver-class-name: com.mysql.cj.jdbc.Driver
+#    url: jdbc:p6spy:mysql://localhost:3306/silly_ghost_frame
+#    driver-class-name: com.p6spy.engine.spy.P6SpyDriver
     username: ${mysql.username}
     password: ${mysql.password}
   autoconfigure:
@@ -27,6 +30,16 @@ mybatis-plus:
       id-type: auto
   type-aliases-package: com.ghost.frame.modules
   mapper-locations: classpath*:com/ghost/frame/modules/**/mapper/*.xml
+
+# P6Spy 配置
+decorator:
+  datasource:
+    p6spy:
+      enable-logging: true
+      multiline: true
+      logging: slf4j
+      log-format: "%(currentTime) | 耗时:%(executionTime)ms | 连接:%(connectionId) | %(category) | %(sql)"
+      exclude-categories: info,debug,result,resultset,batch
 
 # JWT 配置
 jwt:

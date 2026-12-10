@@ -290,9 +290,6 @@ onMounted(loadList)
 
     <el-card shadow="never">
       <el-form :inline="true" class="query-form" @submit.prevent="search">
-        <el-form-item label="路径">
-          <el-input v-model="query.path" clearable placeholder="路径" />
-        </el-form-item>
         <el-form-item label="方法">
           <el-select v-model="query.method" clearable placeholder="全部" style="width: 120px">
             <el-option label="GET" value="GET" />
@@ -301,6 +298,9 @@ onMounted(loadList)
             <el-option label="PATCH" value="PATCH" />
             <el-option label="DELETE" value="DELETE" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="路径">
+          <el-input v-model="query.path" clearable placeholder="路径" />
         </el-form-item>
         <el-form-item label="模块">
           <el-input v-model="query.module" clearable placeholder="模块" />
