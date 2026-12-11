@@ -1,9 +1,16 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getUser, pageUsers } from '../../../../api/admin/system/user'
+import 'element-plus/es/components/message/style/css'
+import { pagePermissionRoles } from '../../../../api/admin/system/role'
+import { addUser, getUser, pageUsers } from '../../../../api/admin/system/user'
 import { roleLabel } from '../../../../constants/userRole'
 import { statusLabel } from '../../../../constants/admin/system/user'
+
+const ACCOUNT_OPTIONS = [
+  { value: 'USER', label: '普通用户' },
+  { value: 'ADMIN', label: '管理员' },
+]
 
 const loading = ref(false)
 const records = ref([])
@@ -11,6 +18,23 @@ const total = ref(0)
 const detailVisible = ref(false)
 const detailLoading = ref(false)
 const detail = ref(null)
+const dialogVisible = ref(false)
+const dialogLoading = ref(false)
+const saving = ref(false)
+const formRef = ref()
+const permissionRoles = ref([])
+
+const form = reactive(emptyForm())
+
+const rules = {
+  nickName: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 5, max: 20, message: '用户名长度在5到20个字符之间', trigger: 'blur' },
+  ],
+  role: [{ required: true, message: '请选择账户', trigger: 'change' }],
+  status: [{ required: true, message: '请选择状态', trigger: 'change' }],
+}
 
 const query = reactive({
   pageNum: 1,
@@ -19,6 +43,27 @@ const query = reactive({
   nickname: '',
   status: '',
 })
+
+function emptyForm() {
+  return {
+    nickName: '',
+    username: '',
+    role: 'USER',
+    status: 'NORMAL',
+    remark: '',
+    roleIds: [],
+  }
+}
+
+function resetForm() {
+  const next = emptyForm()
+  form.nickName = next.nickName
+  form.username = next.username
+  form.role = next.role
+  form.status = next.status
+  form.remark = next.remark
+  form.roleIds = next.roleIds
+}
 
 function formatTime(value) {
   if (!value) {
@@ -68,6 +113,63 @@ function onSizeChange(size) {
   load()
 }
 
+async function loadPermissionRoles() {
+  const data = await pagePermissionRoles({ pageNum: 1, pageSize: 200 })
+  permissionRoles.value = (data?.records ?? []).filter((item) => item.status === 'ENABLED')
+}
+
+async function openCreate() {
+  resetForm()
+  formRef.value?.clearValidate()
+  permissionRoles.value = []
+  dialogVisible.value = true
+  dialogLoading.value = true
+  try {
+    await loadPermissionRoles()
+  } catch (err) {
+    ElMessage.error(err.message || '查询权限角色失败')
+  } finally {
+    dialogLoading.value = false
+  }
+}
+
+function toPayload() {
+  const selected = new Set(form.roleIds)
+  return {
+    nickName: form.nickName.trim(),
+    username: form.username.trim(),
+    role: form.role,
+    status: form.status,
+    remark: form.remark.trim(),
+    userBindRoleDTOList: permissionRoles.value
+      .filter((item) => selected.has(item.id))
+      .map((item) => ({
+        roleId: item.id,
+        roleCode: item.code,
+        roleName: item.name,
+      })),
+  }
+}
+
+async function submit() {
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (!valid) {
+    return
+  }
+  saving.value = true
+  try {
+    const message = await addUser(toPayload())
+    ElMessage.success(message || '新增成功')
+    dialogVisible.value = false
+    query.pageNum = 1
+    await load()
+  } catch (err) {
+    ElMessage.error(err.message || '新增用户失败')
+  } finally {
+    saving.value = false
+  }
+}
+
 async function openDetail(row) {
   detail.value = null
   detailVisible.value = true
@@ -106,6 +208,10 @@ onMounted(load)
           <el-button @click="reset">重置</el-button>
         </el-form-item>
       </el-form>
+
+      <div class="toolbar">
+        <el-button type="primary" @click="openCreate">新增</el-button>
+      </div>
 
       <el-table v-loading="loading" :data="records" border>
         <el-table-column prop="id" label="ID" width="80" />
@@ -148,6 +254,53 @@ onMounted(load)
       </div>
     </el-card>
 
+    <el-dialog v-model="dialogVisible" title="新增用户" width="820px" align-center>
+      <div v-loading="dialogLoading" class="user-dialog-body">
+        <el-form ref="formRef" class="user-form" :model="form" :rules="rules" label-width="88px">
+          <el-form-item label="昵称" prop="nickName">
+            <el-input v-model="form.nickName" maxlength="50" placeholder="昵称" />
+          </el-form-item>
+          <el-form-item label="用户名" prop="username">
+            <el-input v-model="form.username" maxlength="20" placeholder="用户名" />
+          </el-form-item>
+          <el-form-item label="账户" prop="role">
+            <el-select v-model="form.role" placeholder="账户">
+              <el-option
+                v-for="item in ACCOUNT_OPTIONS"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="状态" prop="status">
+            <el-select v-model="form.status" placeholder="状态">
+              <el-option label="正常" value="NORMAL" />
+              <el-option label="禁用" value="LOCKED" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="备注">
+            <el-input v-model="form.remark" type="textarea" :rows="4" maxlength="255" placeholder="备注" />
+          </el-form-item>
+          <p class="password-hint">初始密码为 123456</p>
+        </el-form>
+        <section class="role-grant">
+          <div class="role-grant-title">权限角色</div>
+          <el-checkbox-group v-model="form.roleIds" class="role-grant-list">
+            <el-checkbox v-for="item in permissionRoles" :key="item.id" :value="item.id">
+              <span>{{ item.name }}</span>
+              <span class="role-code">{{ item.code }}</span>
+            </el-checkbox>
+            <p v-if="!permissionRoles.length" class="role-empty">暂无启用的权限角色</p>
+          </el-checkbox-group>
+        </section>
+      </div>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" :disabled="dialogLoading" @click="submit">保存</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="detailVisible" title="用户详情" width="520px">
       <div v-loading="detailLoading" class="detail-body">
         <el-descriptions v-if="detail" :column="1" border>
@@ -169,6 +322,10 @@ onMounted(load)
 </template>
 
 <style scoped>
+.toolbar {
+  margin-bottom: 12px;
+}
+
 .pager {
   display: flex;
   justify-content: flex-end;
@@ -177,5 +334,70 @@ onMounted(load)
 
 .detail-body {
   min-height: 160px;
+}
+
+.user-dialog-body {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  min-height: 120px;
+}
+
+.user-form {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-form :deep(.el-select) {
+  width: 100%;
+}
+
+.password-hint {
+  margin: 0;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.role-grant {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  flex-shrink: 0;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-blank);
+}
+
+.role-grant-title {
+  padding: 10px 12px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.role-grant-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 240px;
+  max-height: 360px;
+  overflow: auto;
+  padding: 12px;
+}
+
+.role-grant-list :deep(.el-checkbox) {
+  height: auto;
+  margin-right: 0;
+}
+
+.role-code {
+  margin-left: 8px;
+  color: var(--el-text-color-secondary);
+}
+
+.role-empty {
+  margin: 0;
+  color: var(--el-text-color-placeholder);
 }
 </style>

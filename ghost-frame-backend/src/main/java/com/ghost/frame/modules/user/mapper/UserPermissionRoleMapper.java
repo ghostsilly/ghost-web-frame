@@ -1,7 +1,7 @@
-package com.ghost.frame.modules.permission.mapper;
+package com.ghost.frame.modules.user.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.ghost.frame.modules.permission.entity.UserPermissionRole;
+import com.ghost.frame.modules.user.entity.UserPermissionRole;
 import org.apache.ibatis.annotations.Mapper;
 
 /**

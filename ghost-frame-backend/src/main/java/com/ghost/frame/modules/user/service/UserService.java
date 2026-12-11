@@ -1,10 +1,7 @@
 package com.ghost.frame.modules.user.service;
 
 import com.ghost.frame.modules.common.entity.PageResult;
-import com.ghost.frame.modules.user.dto.LoginRequestDTO;
-import com.ghost.frame.modules.user.dto.RefreshRequestDTO;
-import com.ghost.frame.modules.user.dto.RegisterRequestDTO;
-import com.ghost.frame.modules.user.dto.UserPageDTO;
+import com.ghost.frame.modules.user.dto.*;
 import com.ghost.frame.modules.user.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.ghost.frame.modules.user.vo.LoginRequestVO;
@@ -18,16 +15,46 @@ import jakarta.validation.Valid;
 * @createDate 2026-08-09 11:07:24
 */
 public interface UserService extends IService<User> {
-
+  /**
+   * 登录
+   * @param loginRequestDTO 登录参数
+   * @return 登录结果
+   */
   LoginRequestVO login(@Valid LoginRequestDTO loginRequestDTO);
-
+  /**
+   * 注册
+   * @param registerRequestDTO 注册参数
+   * @return 注册结果
+   */
   LoginRequestVO register(@Valid RegisterRequestDTO registerRequestDTO);
-
+  /**
+   * 获取当前用户
+   * @param userId 用户ID
+   * @return 当前用户
+   */
   LoginRequestVO obtainTheCurrentUser(Long userId);
-  
+  /**
+   * 刷新Token
+   * @param refreshRequestDTO 刷新Token参数
+   * @return 刷新Token结果
+   */
   LoginRequestVO refresh(@Valid RefreshRequestDTO refreshRequestDTO);
-
+  /**
+   * 分页查询用户
+   * @param dto 分页查询参数
+   * @return 分页查询结果
+   */
   PageResult<UserPageVO> pageUsers(@Valid UserPageDTO dto);
-
+  /**
+   * 根据用户ID获取用户
+   * @param userId 用户ID
+   * @return 用户
+   */
   UserVO getByUserId(Long userId);
+  /**
+   * 添加用户
+   * @param newUserDTO 新增用户参数
+   * @return 添加结果
+   */
+  String addUser(NewUserDTO newUserDTO);
 }

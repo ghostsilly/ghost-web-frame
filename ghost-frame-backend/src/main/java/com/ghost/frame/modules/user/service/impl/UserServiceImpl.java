@@ -7,24 +7,26 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.ghost.frame.common.throwable.enums.ErrorCode;
 import com.ghost.frame.common.throwable.exception.BusinessException;
 import com.ghost.frame.modules.common.entity.PageResult;
-import com.ghost.frame.modules.user.dto.LoginRequestDTO;
-import com.ghost.frame.modules.user.dto.RefreshRequestDTO;
-import com.ghost.frame.modules.user.dto.RegisterRequestDTO;
-import com.ghost.frame.modules.user.dto.UserPageDTO;
+import com.ghost.frame.modules.user.dto.*;
 import com.ghost.frame.modules.user.entity.User;
 import com.ghost.frame.modules.common.enums.DeleteFlag;
+import com.ghost.frame.modules.user.entity.UserPermissionRole;
 import com.ghost.frame.modules.user.enums.UserRole;
 import com.ghost.frame.modules.user.enums.UserStatus;
+import com.ghost.frame.modules.user.mapper.UserPermissionRoleMapper;
 import com.ghost.frame.modules.user.service.UserService;
 import com.ghost.frame.modules.user.mapper.UserMapper;
 import com.ghost.frame.modules.user.vo.LoginRequestVO;
 import com.ghost.frame.modules.user.vo.UserPageVO;
 import com.ghost.frame.modules.user.vo.UserVO;
 import com.ghost.frame.security.JwtUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
 * @author 34592
@@ -33,14 +35,23 @@ import org.springframework.stereotype.Service;
 */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService{
-  @Autowired
-  private UserMapper userMapper;
-  @Autowired
-  private PasswordEncoder passwordEncoder;
-  @Autowired
-  private JwtUtil jwtUtil;
 
+  private final UserMapper userMapper;
+
+  private final PasswordEncoder passwordEncoder;
+
+  private final JwtUtil jwtUtil;
+  
+  private final UserPermissionRoleMapper userPermissionRoleMapper;
+  
+
+  /**
+   * 登录
+   * @param loginRequestDTO 登录参数
+   * @return 登录结果
+   */
   @Override
   public LoginRequestVO login(LoginRequestDTO loginRequestDTO) {
     User user = userMapper.selectOne(
@@ -68,6 +79,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     );
   }
 
+  /**
+   * 注册
+   * @param registerRequestDTO 注册参数
+   * @return 注册结果
+   */
   @Override
   public LoginRequestVO register(RegisterRequestDTO registerRequestDTO) {
     User userOne = userMapper.selectOne(
@@ -76,7 +92,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     User user = new User();
 
-    Long l = userMapper.selectCount(new LambdaQueryWrapper<User>().eq(User::getNickname, registerRequestDTO.getNickname()));
+    Long l = userMapper.selectCount(
+        new LambdaQueryWrapper<User>().eq(User::getNickname, registerRequestDTO.getNickname())
+    );
 
     if (l > 0){
       throw new BusinessException(ErrorCode.NICKNAME_EXISTS);
@@ -128,11 +146,21 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     );
   }
 
+  /**
+   * 获取当前用户信息
+   * @param userId 用户ID
+   * @return 用户信息
+   */
   @Override
   public LoginRequestVO obtainTheCurrentUser(Long userId) {
     return userMapper.getUserInformation(userId);
   }
 
+  /**
+   * 刷新token
+   * @param refreshRequestDTO 刷新token参数
+   * @return 刷新结果
+   */
   @Override
   public LoginRequestVO refresh(RefreshRequestDTO refreshRequestDTO) {
     if (!jwtUtil.isRefreshToken(refreshRequestDTO.getRefreshToken())){
@@ -171,6 +199,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     return PageResult.of(userVOPage);
   }
 
+  /**
+   * 根据用户ID获取用户信息
+   * @param userId 用户ID
+   * @return 用户信息
+   */
   @Override
   public UserVO getByUserId(Long userId) {
     User user = userMapper.selectById(userId);
@@ -181,6 +214,50 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
       throw new BusinessException(ErrorCode.USER_NOT_FOUND);
     }
     return UserVO.toUserVO(user);
+  }
+
+  /**
+   * 新增用户
+   * @param newUserDTO 新增用户参数
+   * @return 新增结果
+   */
+  @Override
+  @Transactional
+  public String addUser(NewUserDTO newUserDTO) {
+    if (ObjectUtil.isEmpty(newUserDTO)){
+      throw new BusinessException(ErrorCode.PARAM_ERROR);
+    }
+    Long count = this.lambdaQuery()
+        .eq(User::getUsername, newUserDTO.getUsername())
+        .eq(User::getDeleted, DeleteFlag.NOT_DELETED)
+        .count();
+    if (count > 0){
+      throw new BusinessException(ErrorCode.USERNAME_EXISTS);
+    }
+
+    User user = new User();
+    user.setNickname(newUserDTO.getNickName());
+    user.setUsername(newUserDTO.getUsername());
+    user.setPassword(passwordEncoder.encode("123456"));
+    user.setRole(newUserDTO.getRole());
+    user.setStatus(newUserDTO.getStatus());
+    user.setRemark(newUserDTO.getRemark());
+    userMapper.insert(user);
+
+    List<UserPermissionRole> list = newUserDTO.getUserBindRoleDTOList()
+        .stream().map(userBindRoleDTO -> new UserPermissionRole(
+        null,
+        user.getId(),
+        user.getUsername(),
+        userBindRoleDTO.getRoleId(),
+        userBindRoleDTO.getRoleCode(),
+        userBindRoleDTO.getRoleName()
+    )).toList();
+    if (ObjectUtil.isNotEmpty(list)){
+      userPermissionRoleMapper.insert(list);
+    }
+
+    return "新增成功";
   }
 }
 

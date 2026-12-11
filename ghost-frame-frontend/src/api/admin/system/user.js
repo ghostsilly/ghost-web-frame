@@ -9,3 +9,8 @@ export function pageUsers(params) {
 export function getUser(userId) {
   return request.get(`/user/get/${userId}`)
 }
+
+/** 新增用户：POST /ghost/user/add。密码由后端写入，请求体为 NewUserDTO */
+export function addUser(data) {
+  return request.post('/user/add', data)
+}

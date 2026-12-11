@@ -1,4 +1,4 @@
-package com.ghost.frame.modules.permission.entity;
+package com.ghost.frame.modules.user.entity;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.ghost.frame.modules.common.entity.BaseEntity;

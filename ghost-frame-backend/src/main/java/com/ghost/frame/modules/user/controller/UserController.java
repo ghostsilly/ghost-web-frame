@@ -3,6 +3,7 @@ package com.ghost.frame.modules.user.controller;
 import com.ghost.frame.modules.common.controller.BaseController;
 import com.ghost.frame.modules.common.entity.PageResult;
 import com.ghost.frame.modules.common.entity.Response;
+import com.ghost.frame.modules.user.dto.NewUserDTO;
 import com.ghost.frame.modules.user.dto.UserPageDTO;
 import com.ghost.frame.modules.user.service.UserService;
 import com.ghost.frame.modules.user.vo.UserPageVO;
@@ -12,10 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 用户控制器
@@ -29,16 +27,39 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController extends BaseController {
   
   private final UserService userService;
+  
+  /**
+   * 获取用户列表
+   * @param dto 分页查询参数
+   * @return 用户列表
+   */
   @Operation(summary = "获取用户列表", description = "Query 参数分页查询，不是 JSON Body")
   @GetMapping("/page")
   public Response<PageResult<UserPageVO>> pageUsers(@ParameterObject UserPageDTO dto) {
     log.info("分页查询用户列表，参数：{}", dto);
     return Response.success(userService.pageUsers(dto));
   }
+  
+  /**
+   * 获取用户详情
+   * @param userId 用户ID
+   * @return 用户详情
+   */
   @Operation(summary = "获取用户详情", description = "根据用户ID获取用户详情")
   @GetMapping("/get/{userId}")
   public Response<UserVO> getUser(@PathVariable Long userId){
     return Response.success(userService.getByUserId(userId));
+  }
+  
+  /**
+   * 添加用户
+   * @param newUserDTO 新增用户参数
+   * @return 添加结果
+   */
+  @PostMapping("/add")
+  @Operation(summary = "添加用户", description = "添加用户")
+  public Response<String> addUser(@RequestBody NewUserDTO newUserDTO) {
+    return Response.success(userService.addUser(newUserDTO));
   }
   
 }
