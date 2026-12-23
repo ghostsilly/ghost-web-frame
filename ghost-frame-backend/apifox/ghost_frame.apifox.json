@@ -238,6 +238,253 @@
                 "inheritPostProcessors": {},
                 "inheritPreProcessors": {}
               }
+            },
+            {
+              "name": "获取用户详情",
+              "api": {
+                "id": "540000021",
+                "method": "get",
+                "path": "/user/get/{userId}",
+                "parameters": {
+                  "path": [
+                    {
+                      "name": "userId",
+                      "required": true,
+                      "enable": true,
+                      "description": "用户ID",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "description": "用户ID",
+                        "format": "int64"
+                      }
+                    }
+                  ]
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000021",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526064"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "none",
+                  "parameters": [],
+                  "required": false,
+                  "mediaType": "",
+                  "examples": [],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。返回 UserVO，含 remark、userBindRoleDTOList。userBindRoleDTOList 的 roleId 是权限角色 ID。用户不存在或已删除时失败。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 20,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "添加用户",
+              "api": {
+                "id": "540000022",
+                "method": "post",
+                "path": "/user/add",
+                "parameters": {
+                  "header": []
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000022",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526066"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "application/json",
+                  "parameters": [],
+                  "jsonSchema": {
+                    "$ref": "#/definitions/332526065"
+                  },
+                  "required": true,
+                  "mediaType": "",
+                  "examples": [
+                    {
+                      "mediaType": "application/json",
+                      "value": "{\n  \"nickName\": \"测试用户\",\n  \"username\": \"test_01\",\n  \"role\": \"USER\",\n  \"status\": \"NORMAL\",\n  \"remark\": \"备注\",\n  \"userBindRoleDTOList\": [\n    {\n      \"roleId\": 1,\n      \"roleCode\": \"ops\",\n      \"roleName\": \"运维\"\n    }\n  ]\n}",
+                      "name": "示例"
+                    }
+                  ],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。请求体是 NewUserDTO。密码由后端写成 123456。用户名与未删除用户重复时失败。userBindRoleDTOList 写入 user_permission_role。成功时 data 为「新增成功」。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 30,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "更新用户",
+              "api": {
+                "id": "540000023",
+                "method": "put",
+                "path": "/user/update",
+                "parameters": {
+                  "header": []
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000023",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526066"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "application/json",
+                  "parameters": [],
+                  "jsonSchema": {
+                    "$ref": "#/definitions/332526065"
+                  },
+                  "required": true,
+                  "mediaType": "",
+                  "examples": [
+                    {
+                      "mediaType": "application/json",
+                      "value": "{\n  \"id\": 8,\n  \"nickName\": \"测试用户\",\n  \"username\": \"test_01\",\n  \"role\": \"ADMIN\",\n  \"status\": \"NORMAL\",\n  \"remark\": \"备注\",\n  \"userBindRoleDTOList\": []\n}",
+                      "name": "示例"
+                    }
+                  ],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。请求体是 NewUserDTO，必须带 id。不改密码。用户名与其他未删除用户重复时失败。用户不存在或已删除时失败。按 userBindRoleDTOList 差集同步角色：请求里没有的删除，多出来的插入。列表为空表示清空该用户角色。用户当前没有角色时也可以更新。成功时 data 为「更新成功」。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 40,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
             }
           ]
         },
@@ -2961,6 +3208,89 @@
                   "moduleId": 8885611
                 },
                 {
+                  "name": "NewUserDTO",
+                  "displayName": "NewUserDTO",
+                  "id": "#/definitions/332526065",
+                  "description": "新增或更新用户。POST /ghost/user/add 不传 id。PUT /ghost/user/update 必须带 id。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "NewUserDTO",
+                      "description": "新增或更新用户。POST /ghost/user/add 不传 id。PUT /ghost/user/update 必须带 id。",
+                      "type": "object",
+                      "x-apifox-folder": "用户模块/请求体",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "用户ID。更新时必填"
+                        },
+                        "nickName": {
+                          "type": "string",
+                          "description": "昵称"
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "用户名"
+                        },
+                        "role": {
+                          "description": "用户角色",
+                          "$ref": "#/definitions/332526015"
+                        },
+                        "status": {
+                          "description": "用户状态",
+                          "$ref": "#/definitions/332526017"
+                        },
+                        "remark": {
+                          "type": "string",
+                          "description": "备注"
+                        },
+                        "userBindRoleDTOList": {
+                          "type": "array",
+                          "description": "用户角色列表",
+                          "items": {
+                            "$ref": "#/definitions/332526062"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "UserBindRoleDTO",
+                  "displayName": "UserBindRoleDTO",
+                  "id": "#/definitions/332526062",
+                  "description": "用户绑定角色。详情与新增、更新共用。roleId 是权限角色 ID。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "UserBindRoleDTO",
+                      "description": "用户绑定角色。详情与新增、更新共用。roleId 是权限角色 ID。",
+                      "type": "object",
+                      "x-apifox-folder": "用户模块/请求体",
+                      "properties": {
+                        "roleId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "角色ID"
+                        },
+                        "roleCode": {
+                          "type": "string",
+                          "description": "角色代码"
+                        },
+                        "roleName": {
+                          "type": "string",
+                          "description": "角色名称"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
                   "name": "UserStatus",
                   "displayName": "UserStatus",
                   "id": "#/definitions/332526017",
@@ -3119,6 +3449,146 @@
                           "type": "string",
                           "format": "date-time",
                           "description": "更新时间，LocalDateTime"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "UserVO",
+                  "displayName": "UserVO",
+                  "id": "#/definitions/332526063",
+                  "description": "用户详情。GET /ghost/user/get/{userId}。含 remark、userBindRoleDTOList。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "UserVO",
+                      "description": "用户详情。GET /ghost/user/get/{userId}。含 remark、userBindRoleDTOList。",
+                      "type": "object",
+                      "x-apifox-folder": "用户模块/响应体",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "用户ID"
+                        },
+                        "nickName": {
+                          "type": "string",
+                          "description": "昵称"
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "用户名"
+                        },
+                        "role": {
+                          "description": "角色",
+                          "$ref": "#/definitions/332526015"
+                        },
+                        "status": {
+                          "description": "状态。NORMAL 正常（库值 1），LOCKED 禁用（库值 0）。",
+                          "type": "string",
+                          "enum": [
+                            "NORMAL",
+                            "LOCKED"
+                          ]
+                        },
+                        "remark": {
+                          "type": "string",
+                          "description": "备注"
+                        },
+                        "userBindRoleDTOList": {
+                          "type": "array",
+                          "description": "用户角色列表。没有角色时为空数组。",
+                          "items": {
+                            "$ref": "#/definitions/332526062"
+                          }
+                        },
+                        "updateTime": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "更新时间，LocalDateTime"
+                        },
+                        "updateBy": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "更新人"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "UserSaveResponse",
+                  "displayName": "UserSaveResponse",
+                  "id": "#/definitions/332526066",
+                  "description": "Response<String>。POST /ghost/user/add 成功时 data 为「新增成功」。PUT /ghost/user/update 成功时 data 为「更新成功」。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "UserSaveResponse",
+                      "description": "Response<String>。POST /ghost/user/add 成功时 data 为「新增成功」。PUT /ghost/user/update 成功时 data 为「更新成功」。",
+                      "type": "object",
+                      "x-apifox-folder": "用户模块/响应体",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "type": "string",
+                          "description": "成功文案",
+                          "example": "新增成功"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "UserDetailResponse",
+                  "displayName": "UserDetailResponse",
+                  "id": "#/definitions/332526064",
+                  "description": "Response<UserVO>。GET /ghost/user/get/{userId}。成功时 code=200，message=运行成功。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "UserDetailResponse",
+                      "description": "Response<UserVO>。GET /ghost/user/get/{userId}。成功时 code=200，message=运行成功。",
+                      "type": "object",
+                      "x-apifox-folder": "用户模块/响应体",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "description": "用户详情",
+                          "$ref": "#/definitions/332526063"
                         }
                       }
                     }
@@ -4136,9 +4606,9 @@
       "type": "normal",
       "visibility": "protected",
       "id": "50392079",
-      "baseUrl": "http://localhost:10588/ghost",
+      "baseUrl": "http://localhost:10560/ghost",
       "baseUrls": {
-        "8885611": "http://localhost:10588/ghost"
+        "8885611": "http://localhost:10560/ghost"
       }
     }
   ],

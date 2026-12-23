@@ -32,6 +32,7 @@ const accountOptions = computed(() => {
   }
   return ACCOUNT_OPTIONS
 })
+const detailRoles = computed(() => detail.value?.userBindRoleDTOList ?? detail.value?.bindRoleVOList ?? [])
 
 const rules = {
   nickName: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
@@ -371,6 +372,18 @@ onMounted(load)
               {{ statusLabel(detail.status) }}
             </el-tag>
           </el-descriptions-item>
+          <el-descriptions-item label="备注">
+            <span v-if="detail.remark">{{ detail.remark }}</span>
+            <span v-else class="cell-empty">—</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="权限角色">
+            <div v-if="detailRoles.length" class="detail-roles">
+              <el-tag v-for="item in detailRoles" :key="item.roleId ?? item.permissionRoleId ?? item.id">
+                {{ item.roleName || item.name }}
+              </el-tag>
+            </div>
+            <span v-else class="cell-empty">—</span>
+          </el-descriptions-item>
           <el-descriptions-item label="更新时间">{{ formatTime(detail.updateTime) }}</el-descriptions-item>
           <el-descriptions-item label="更新人">{{ detail.updateBy ?? '' }}</el-descriptions-item>
         </el-descriptions>
@@ -398,6 +411,16 @@ onMounted(load)
 
 .detail-body {
   min-height: 160px;
+}
+
+.detail-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cell-empty {
+  color: var(--el-text-color-placeholder);
 }
 
 .user-dialog-body {

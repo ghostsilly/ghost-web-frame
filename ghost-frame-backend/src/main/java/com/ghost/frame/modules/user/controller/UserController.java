@@ -45,7 +45,7 @@ public class UserController extends BaseController {
    * @param userId 用户ID
    * @return 用户详情
    */
-  @Operation(summary = "获取用户详情", description = "根据用户ID获取用户详情")
+  @Operation(summary = "获取用户详情", description = "根据用户ID获取用户详情，含备注和已绑定权限角色")
   @GetMapping("/get/{userId}")
   public Response<UserVO> getUser(@PathVariable Long userId){
     return Response.success(userService.getByUserId(userId));
@@ -57,7 +57,7 @@ public class UserController extends BaseController {
    * @return 添加结果
    */
   @PostMapping("/add")
-  @Operation(summary = "添加用户", description = "添加用户")
+  @Operation(summary = "添加用户", description = "请求体是 NewUserDTO。密码由后端写成 123456。成功时 data 为「新增成功」")
   public Response<String> addUser(@RequestBody NewUserDTO newUserDTO) {
     return Response.success(userService.addUser(newUserDTO));
   }
@@ -68,7 +68,7 @@ public class UserController extends BaseController {
    * @return 更新结果
    */
   @PutMapping("/update")
-  @Operation(summary = "更新用户", description = "更新用户")
+  @Operation(summary = "更新用户", description = "请求体是 NewUserDTO，必须带 id。不改密码。按 userBindRoleDTOList 同步角色。成功时 data 为「更新成功」")
   public Response<String> updateUser(@RequestBody NewUserDTO newUserDTO) {
     return Response.success(userService.updateUser(newUserDTO));
   }

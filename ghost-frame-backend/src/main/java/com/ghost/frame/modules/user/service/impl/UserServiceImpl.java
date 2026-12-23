@@ -207,13 +207,29 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
   @Override
   public UserVO getByUserId(Long userId) {
     User user = userMapper.selectById(userId);
-    if (ObjectUtil.isEmpty(user)){
+    if (ObjectUtil.isEmpty(user)) {
       throw new BusinessException(ErrorCode.USER_NOT_FOUND);
     }
-    if (user.getDeleted().equals(DeleteFlag.DELETED)){
+    if (user.getDeleted().equals(DeleteFlag.DELETED)) {
       throw new BusinessException(ErrorCode.USER_NOT_FOUND);
     }
-    return UserVO.toUserVO(user);
+
+    UserVO userVO = UserVO.toUserVO(user);
+    List<UserPermissionRole> roleRows = userPermissionRoleMapper.selectList(
+        new LambdaQueryWrapper<UserPermissionRole>()
+            .eq(UserPermissionRole::getUserId, userId)
+            .eq(UserPermissionRole::getDeleted, DeleteFlag.NOT_DELETED)
+    );
+    List<UserBindRoleDTO> bindRoleDTOList = new ArrayList<>();
+    for (UserPermissionRole roleRow : roleRows) {
+      UserBindRoleDTO bindRoleDTO = new UserBindRoleDTO();
+      bindRoleDTO.setRoleId(roleRow.getPermissionRoleId());
+      bindRoleDTO.setRoleCode(roleRow.getRoleCode());
+      bindRoleDTO.setRoleName(roleRow.getRoleName());
+      bindRoleDTOList.add(bindRoleDTO);
+    }
+    userVO.setUserBindRoleDTOList(bindRoleDTOList);
+    return userVO;
   }
 
   /**
@@ -333,7 +349,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
       userPermissionRoleMapper.deleteByIds(removeIds);
     }
 
-    if (!userPermissionRoles.get(0).getUsername().equals(newUserDTO.getUsername())) {
+    if (ObjectUtil.isNotEmpty(userPermissionRoles)
+        && !userPermissionRoles.get(0).getUsername().equals(newUserDTO.getUsername())) {
       userPermissionRoleMapper.updateByIdUsernames(newUserDTO.getId(), newUserDTO.getUsername());
     }
 
