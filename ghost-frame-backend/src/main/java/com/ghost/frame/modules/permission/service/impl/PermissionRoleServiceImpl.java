@@ -170,16 +170,20 @@ public class PermissionRoleServiceImpl
       PermissionRoleAndMenuDTO roleAndMenuDTO,
       List<PermissionRoleMenu> roleMenuList
   ) {
+    // 本次提交的菜单
     List<RoleBindMenuDTO> incoming = roleAndMenuDTO.getRoleBindMenuDTOList();
     if (incoming == null) {
       incoming = List.of();
     }
+    // 按菜单id索引
     Map<Long, RoleBindMenuDTO> incomingByMenuId = new HashMap<>();
     for (RoleBindMenuDTO item : incoming) {
       incomingByMenuId.put(item.getMenuId(), item);
     }
-
+    
+    // 待删除的关联id
     List<Long> removeIds = new ArrayList<>();
+    // 库里已有的菜单id
     Set<Long> storedMenuIds = new HashSet<>();
     for (PermissionRoleMenu row : roleMenuList) {
       storedMenuIds.add(row.getMenuId());
@@ -188,10 +192,11 @@ public class PermissionRoleServiceImpl
         removeIds.add(row.getId());
       }
     }
-    if (!removeIds.isEmpty()) {
+    if (ObjectUtil.isNotEmpty(removeIds)) {
       permissionRoleMenuMapper.deleteByIds(removeIds);
     }
-
+    
+    // 需要新增的关联
     List<PermissionRoleMenu> toInsert = new ArrayList<>();
     for (RoleBindMenuDTO item : incomingByMenuId.values()) {
       // 两边都有：关联未变化，不更新

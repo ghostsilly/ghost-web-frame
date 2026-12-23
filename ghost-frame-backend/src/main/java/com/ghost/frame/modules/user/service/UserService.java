@@ -57,4 +57,10 @@ public interface UserService extends IService<User> {
    * @return 添加结果
    */
   String addUser(NewUserDTO newUserDTO);
+  /**
+   * 更新用户
+   * @param newUserDTO 更新用户参数
+   * @return 更新结果
+   */
+  String updateUser(NewUserDTO newUserDTO);
 }

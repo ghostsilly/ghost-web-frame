@@ -11,6 +11,11 @@ import java.util.List;
 @Schema(description = "新增用户DTO")
 public class NewUserDTO {
   /**
+   * 用户ID
+   */
+  @Schema(description = "用户ID")
+  public Long id;
+  /**
    * 昵称
    */
   @Schema(description = "昵称")

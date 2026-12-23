@@ -14,3 +14,8 @@ export function getUser(userId) {
 export function addUser(data) {
   return request.post('/user/add', data)
 }
+
+/** 更新用户：PUT /ghost/user/update。请求体为 NewUserDTO，需带 id */
+export function updateUser(data) {
+  return request.put('/user/update', data)
+}

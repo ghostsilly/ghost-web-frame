@@ -62,4 +62,15 @@ public class UserController extends BaseController {
     return Response.success(userService.addUser(newUserDTO));
   }
   
+  /**
+   * 更新用户
+   * @param newUserDTO 更新用户参数
+   * @return 更新结果
+   */
+  @PutMapping("/update")
+  @Operation(summary = "更新用户", description = "更新用户")
+  public Response<String> updateUser(@RequestBody NewUserDTO newUserDTO) {
+    return Response.success(userService.updateUser(newUserDTO));
+  }
+  
 }

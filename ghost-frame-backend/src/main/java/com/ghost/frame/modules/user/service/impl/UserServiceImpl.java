@@ -26,7 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.util.*;
 
 /**
 * @author 34592
@@ -244,20 +244,116 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     user.setRemark(newUserDTO.getRemark());
     userMapper.insert(user);
 
-    List<UserPermissionRole> list = newUserDTO.getUserBindRoleDTOList()
-        .stream().map(userBindRoleDTO -> new UserPermissionRole(
-        null,
-        user.getId(),
-        user.getUsername(),
-        userBindRoleDTO.getRoleId(),
-        userBindRoleDTO.getRoleCode(),
-        userBindRoleDTO.getRoleName()
-    )).toList();
-    if (ObjectUtil.isNotEmpty(list)){
+    if (ObjectUtil.isNotEmpty(newUserDTO.getUserBindRoleDTOList())){
+      List<UserPermissionRole> list = newUserDTO.getUserBindRoleDTOList()
+          .stream().map(userBindRoleDTO -> new UserPermissionRole(
+              null,
+              user.getId(),
+              user.getUsername(),
+              userBindRoleDTO.getRoleId(),
+              userBindRoleDTO.getRoleCode(),
+              userBindRoleDTO.getRoleName()
+          )).toList();
+      
       userPermissionRoleMapper.insert(list);
+      
     }
 
     return "新增成功";
+  }
+
+  /**
+   * 更新用户
+   * @param newUserDTO 更新用户参数
+   * @return 更新结果
+   */
+  @Override
+  @Transactional
+  public String updateUser(NewUserDTO newUserDTO) {
+    if (ObjectUtil.isEmpty(newUserDTO)){
+      throw new BusinessException(ErrorCode.PARAM_ERROR);
+    }
+
+    Long count = this.lambdaQuery()
+        .eq(User::getUsername, newUserDTO.getUsername())
+        .eq(User::getDeleted, DeleteFlag.NOT_DELETED)
+        .ne(User::getId, newUserDTO.getId())
+        .count();
+    if (count > 0){
+      throw new BusinessException(ErrorCode.USERNAME_EXISTS);
+    }
+    
+    User user = userMapper.selectById(newUserDTO.getId());
+    if (ObjectUtil.isEmpty(user) || DeleteFlag.DELETED.equals(user.getDeleted())) {
+      throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+    }
+
+    User patch = new User();
+    patch.setId(newUserDTO.getId());
+    patch.setNickname(newUserDTO.getNickName());
+    patch.setUsername(newUserDTO.getUsername());
+    patch.setRole(newUserDTO.getRole());
+    patch.setStatus(newUserDTO.getStatus());
+    patch.setRemark(newUserDTO.getRemark());
+    this.updateById(patch);
+    
+    syncUserRole(newUserDTO);
+    
+    return "更新成功";
+  }
+
+  /**
+   * 同步用户角色
+   * @param newUserDTO 用户参数
+   */
+  private void syncUserRole(NewUserDTO newUserDTO) {
+
+    List<UserPermissionRole> userPermissionRoles = userPermissionRoleMapper.selectList(
+        new LambdaQueryWrapper<UserPermissionRole>()
+            .eq(UserPermissionRole::getUserId, newUserDTO.getId())
+    );
+
+    List<UserBindRoleDTO> userBindRoleDTOList = newUserDTO.getUserBindRoleDTOList();
+    Map<Long, UserBindRoleDTO> incomingByRoleId = new HashMap<>();
+    for (UserBindRoleDTO userBindRoleDTO : userBindRoleDTOList) {
+      incomingByRoleId.put(userBindRoleDTO.getRoleId(), userBindRoleDTO);
+    }
+
+    // 需要删除的用户角色ID
+    ArrayList<Long> removeIds = new ArrayList<>();
+    // 库中已有的用户角色ID
+    HashSet<Long> storedRoleIds = new HashSet<>();
+    for (UserPermissionRole userPermissionRole : userPermissionRoles) {
+      storedRoleIds.add(userPermissionRole.getPermissionRoleId());
+      if (!incomingByRoleId.containsKey(userPermissionRole.getPermissionRoleId())){
+        removeIds.add(userPermissionRole.getId());
+      }
+    }
+    if (ObjectUtil.isNotEmpty(removeIds)){
+      userPermissionRoleMapper.deleteByIds(removeIds);
+    }
+
+    if (!userPermissionRoles.get(0).getUsername().equals(newUserDTO.getUsername())) {
+      userPermissionRoleMapper.updateByIdUsernames(newUserDTO.getId(), newUserDTO.getUsername());
+    }
+
+    List<UserPermissionRole> insertList = new ArrayList<>();
+    for (UserBindRoleDTO value : incomingByRoleId.values()) {
+      if (storedRoleIds.contains(value.getRoleId())){
+        continue;
+      }
+      insertList.add(new UserPermissionRole(
+          null,
+          newUserDTO.getId(),
+          newUserDTO.getUsername(),
+          value.getRoleId(),
+          value.getRoleCode(),
+          value.getRoleName()
+      ));
+    }
+    if (ObjectUtil.isNotEmpty(insertList)){
+      userPermissionRoleMapper.insert(insertList);
+    }
   }
 }
 

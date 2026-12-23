@@ -21,15 +21,15 @@ public enum ErrorCode {
     /**
      * 400-请求参数错误
      */
-    PARAM_ERROR(400, "请求参数不能为空"),
+    PARAM_ERROR(400, "参数不能为空"),
     /**
      * 400-请求参数重复
      */
-    PARAM_REPEAT(400, "请求参数重复"),
+    PARAM_REPEAT(400, "参数重复，请修改"),
     /**
      * 400-请求参数不存在
      */
-    PARAM_NOT_EXIST(400, "请求参数不存在"),
+    PARAM_NOT_EXIST(400, "参数不存在，请检查"),
 
     /**
      * 用户相关错误码

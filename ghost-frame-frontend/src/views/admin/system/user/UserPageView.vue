@@ -1,9 +1,9 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import 'element-plus/es/components/message/style/css'
 import { pagePermissionRoles } from '../../../../api/admin/system/role'
-import { addUser, getUser, pageUsers } from '../../../../api/admin/system/user'
+import { addUser, getUser, pageUsers, updateUser } from '../../../../api/admin/system/user'
 import { roleLabel } from '../../../../constants/userRole'
 import { statusLabel } from '../../../../constants/admin/system/user'
 
@@ -25,6 +25,13 @@ const formRef = ref()
 const permissionRoles = ref([])
 
 const form = reactive(emptyForm())
+const dialogTitle = computed(() => (form.id ? '编辑用户' : '新增用户'))
+const accountOptions = computed(() => {
+  if (form.role === 'SUPER_ADMIN') {
+    return [...ACCOUNT_OPTIONS, { value: 'SUPER_ADMIN', label: '超级管理员' }]
+  }
+  return ACCOUNT_OPTIONS
+})
 
 const rules = {
   nickName: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
@@ -46,6 +53,7 @@ const query = reactive({
 
 function emptyForm() {
   return {
+    id: null,
     nickName: '',
     username: '',
     role: 'USER',
@@ -55,14 +63,22 @@ function emptyForm() {
   }
 }
 
-function resetForm() {
-  const next = emptyForm()
-  form.nickName = next.nickName
-  form.username = next.username
-  form.role = next.role
-  form.status = next.status
-  form.remark = next.remark
-  form.roleIds = next.roleIds
+function resetForm(source) {
+  const next = source ?? emptyForm()
+  form.id = next.id ?? null
+  form.nickName = next.nickName ?? next.nickname ?? ''
+  form.username = next.username ?? ''
+  form.role = next.role ?? 'USER'
+  form.status = next.status ?? 'NORMAL'
+  form.remark = next.remark ?? ''
+  form.roleIds = next.roleIds ?? []
+}
+
+function boundRoleIds(detail) {
+  const list = detail?.userBindRoleDTOList ?? detail?.bindRoleVOList ?? []
+  return list
+    .map((item) => item.roleId ?? item.permissionRoleId ?? item.id)
+    .filter((id) => id != null)
 }
 
 function formatTime(value) {
@@ -113,9 +129,12 @@ function onSizeChange(size) {
   load()
 }
 
-async function loadPermissionRoles() {
+async function loadPermissionRoles(keepIds = []) {
   const data = await pagePermissionRoles({ pageNum: 1, pageSize: 200 })
-  permissionRoles.value = (data?.records ?? []).filter((item) => item.status === 'ENABLED')
+  const keep = new Set(keepIds)
+  permissionRoles.value = (data?.records ?? []).filter(
+    (item) => item.status === 'ENABLED' || keep.has(item.id),
+  )
 }
 
 async function openCreate() {
@@ -133,9 +152,42 @@ async function openCreate() {
   }
 }
 
+async function openEdit(row) {
+  resetForm()
+  formRef.value?.clearValidate()
+  permissionRoles.value = []
+  dialogVisible.value = true
+  dialogLoading.value = true
+  try {
+    const detail = await getUser(row.id)
+    if (!detail?.id) {
+      dialogVisible.value = false
+      ElMessage.error('用户不存在')
+      return
+    }
+    const roleIds = boundRoleIds(detail)
+    await loadPermissionRoles(roleIds)
+    resetForm({
+      id: detail.id,
+      nickName: detail.nickName,
+      username: detail.username,
+      role: detail.role,
+      status: detail.status,
+      remark: detail.remark ?? '',
+      roleIds,
+    })
+  } catch (err) {
+    dialogVisible.value = false
+    ElMessage.error(err.message || '获取用户失败')
+  } finally {
+    dialogLoading.value = false
+  }
+}
+
 function toPayload() {
   const selected = new Set(form.roleIds)
   return {
+    id: form.id ?? undefined,
     nickName: form.nickName.trim(),
     username: form.username.trim(),
     role: form.role,
@@ -158,13 +210,16 @@ async function submit() {
   }
   saving.value = true
   try {
-    const message = await addUser(toPayload())
-    ElMessage.success(message || '新增成功')
+    const editing = Boolean(form.id)
+    const message = editing ? await updateUser(toPayload()) : await addUser(toPayload())
+    ElMessage.success(message || (editing ? '更新成功' : '新增成功'))
     dialogVisible.value = false
-    query.pageNum = 1
+    if (!editing) {
+      query.pageNum = 1
+    }
     await load()
   } catch (err) {
-    ElMessage.error(err.message || '新增用户失败')
+    ElMessage.error(err.message || (form.id ? '更新用户失败' : '新增用户失败'))
   } finally {
     saving.value = false
   }
@@ -233,9 +288,12 @@ onMounted(load)
         <el-table-column label="更新时间" min-width="170">
           <template #default="{ row }">{{ formatTime(row.updatedTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right">
+        <el-table-column label="操作" width="140" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openDetail(row)">查看</el-button>
+            <div class="row-actions">
+              <el-button link type="primary" @click="openDetail(row)">查看</el-button>
+              <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -254,7 +312,7 @@ onMounted(load)
       </div>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" title="新增用户" width="820px" align-center>
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="820px" align-center>
       <div v-loading="dialogLoading" class="user-dialog-body">
         <el-form ref="formRef" class="user-form" :model="form" :rules="rules" label-width="88px">
           <el-form-item label="昵称" prop="nickName">
@@ -266,7 +324,7 @@ onMounted(load)
           <el-form-item label="账户" prop="role">
             <el-select v-model="form.role" placeholder="账户">
               <el-option
-                v-for="item in ACCOUNT_OPTIONS"
+                v-for="item in accountOptions"
                 :key="item.value"
                 :label="item.label"
                 :value="item.value"
@@ -282,7 +340,7 @@ onMounted(load)
           <el-form-item label="备注">
             <el-input v-model="form.remark" type="textarea" :rows="4" maxlength="255" placeholder="备注" />
           </el-form-item>
-          <p class="password-hint">初始密码为 123456</p>
+          <p v-if="!form.id" class="password-hint">初始密码为 123456</p>
         </el-form>
         <section class="role-grant">
           <div class="role-grant-title">权限角色</div>
@@ -324,6 +382,12 @@ onMounted(load)
 <style scoped>
 .toolbar {
   margin-bottom: 12px;
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
 }
 
 .pager {
