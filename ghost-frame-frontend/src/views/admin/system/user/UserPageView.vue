@@ -240,6 +240,15 @@ async function openDetail(row) {
   }
 }
 
+async function editFromDetail() {
+  const current = detail.value
+  if (!current?.id) {
+    return
+  }
+  detailVisible.value = false
+  await openEdit(current)
+}
+
 onMounted(load)
 </script>
 
@@ -360,34 +369,52 @@ onMounted(load)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="用户详情" width="520px">
+    <el-dialog v-model="detailVisible" title="用户详情" width="640px" align-center>
       <div v-loading="detailLoading" class="detail-body">
-        <el-descriptions v-if="detail" :column="1" border>
-          <el-descriptions-item label="用户ID">{{ detail.id }}</el-descriptions-item>
+        <el-descriptions v-if="detail" :column="2" border>
           <el-descriptions-item label="昵称">{{ detail.nickName }}</el-descriptions-item>
           <el-descriptions-item label="用户名">{{ detail.username }}</el-descriptions-item>
-          <el-descriptions-item label="账户">{{ roleLabel(detail.role) }}</el-descriptions-item>
+          <el-descriptions-item label="账户">
+            <el-tag>{{ roleLabel(detail.role) }}</el-tag>
+          </el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag :type="detail.status === 'LOCKED' ? 'danger' : 'success'">
               {{ statusLabel(detail.status) }}
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="备注">
-            <span v-if="detail.remark">{{ detail.remark }}</span>
+          <el-descriptions-item label="用户ID">{{ detail.id }}</el-descriptions-item>
+          <el-descriptions-item label="更新人">
+            <span v-if="detail.updateBy != null">{{ detail.updateBy }}</span>
             <span v-else class="cell-empty">—</span>
           </el-descriptions-item>
-          <el-descriptions-item label="权限角色">
+          <el-descriptions-item label="权限角色" :span="2">
             <div v-if="detailRoles.length" class="detail-roles">
-              <el-tag v-for="item in detailRoles" :key="item.roleId ?? item.permissionRoleId ?? item.id">
+              <el-tag
+                v-for="item in detailRoles"
+                :key="item.roleId ?? item.permissionRoleId ?? item.id"
+                type="info"
+              >
                 {{ item.roleName || item.name }}
+                <span v-if="item.roleCode" class="role-code">{{ item.roleCode }}</span>
               </el-tag>
             </div>
             <span v-else class="cell-empty">—</span>
           </el-descriptions-item>
-          <el-descriptions-item label="更新时间">{{ formatTime(detail.updateTime) }}</el-descriptions-item>
-          <el-descriptions-item label="更新人">{{ detail.updateBy ?? '' }}</el-descriptions-item>
+          <el-descriptions-item label="备注" :span="2">
+            <span v-if="detail.remark">{{ detail.remark }}</span>
+            <span v-else class="cell-empty">—</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="更新时间" :span="2">
+            {{ formatTime(detail.updateTime) || '—' }}
+          </el-descriptions-item>
         </el-descriptions>
       </div>
+      <template #footer>
+        <el-button @click="detailVisible = false">关闭</el-button>
+        <el-button type="primary" :disabled="detailLoading || !detail?.id" @click="editFromDetail">
+          编辑
+        </el-button>
+      </template>
     </el-dialog>
   </div>
 </template>
@@ -413,10 +440,18 @@ onMounted(load)
   min-height: 160px;
 }
 
+.detail-body :deep(.el-descriptions__label) {
+  width: 88px;
+}
+
 .detail-roles {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.detail-roles .role-code {
+  margin-left: 6px;
 }
 
 .cell-empty {
