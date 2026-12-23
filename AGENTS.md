@@ -11,7 +11,7 @@
 | 后端 | Java 17 + Spring Boot 3.5.16 + Maven | 已接入 Web / Validation / Security |
 | 前端 | Vue 3 + Vite + Element Plus 2.14 | 登录 / 注册 / 首页、管理后台壳、axios、Pinia、路由守卫已落地 |
 | 数据库 | MySQL + MyBatis-Plus 3.5.9 | 已接入。`user`、`api_resource` 已用。`menu`、`menu_api`、`permission_role`、`permission_role_menu`、`user_permission_role` 的全量与增量脚本已入库，需手工执行 |
-| 鉴权 | JWT（jjwt 0.12.6）+ Spring Security | 已接入过滤器与登录态；接口只区分是否已登录 |
+| 鉴权 | JWT（jjwt 0.12.6）+ Spring Security | 已接入登录态与接口级校验。`SUPER_ADMIN` 跳过接口授权 |
 | 接口文档 | knife4j 4.5.0 + springdoc-openapi 2.7.0 | 已接入 |
 | 工具库 | Hutool 5.8.47、Lombok | 已引入 |
 | 容器化 | 无 | 按约定不加 Docker |
@@ -58,6 +58,10 @@ ghost-web-frame/
 │       │   ├── security/
 │       │   │   ├── SecurityConfig.java    # 过滤链 + CORS + 401 统一体
 │       │   │   ├── JwtAuthenticationFilter.java   # 只接受 access token
+│       │   │   ├── ApiPermissionFilter.java       # JWT 之后做接口级校验
+│       │   │   ├── ApiPermissionService.java      # 每次现查用户、资源与授权
+│       │   │   ├── ApiResourceMatcher.java        # PathPatternParser 匹配 path
+│       │   │   ├── enums/PermissionErrorCode.java # 403 / 404 / 410
 │       │   │   └── JwtUtil.java           # access / refresh，用 tokenType 区分
 │       │   ├── utils/
 │       │   │   └── ApiResourceScannerUtil.java    # 只读扫描容器路由，不持久化
@@ -113,7 +117,9 @@ ghost-web-frame/
 │       └── test/java/com/ghost/frame/
 │           ├── GhostFrameBackendApplicationTest.java   # 注意文件名无 s
 │           ├── ApiResourceScannerTest.java             # @SpringBootTest，需连库
-│           └── modules/UserServiceImplTest.java        # 纯 Mockito，不连库
+│           ├── modules/UserServiceImplTest.java        # 纯 Mockito，不连库
+│           └── security/{ApiResourceMatcherTest, ApiPermissionServiceTest,
+│                         ApiPermissionFilterTest}.java # 不连库
 └── ghost-frame-frontend/
     ├── package.json / package-lock.json   # vue 3.5 / vite 8 / vue-router 4.6 / pinia 4.1 / axios 1.20
     ├── vite.config.js                     # 代理 /ghost → localhost:10560，port 5187；Element Plus 按需导入
@@ -161,7 +167,7 @@ com.ghost.frame
 ├── common/      # 框架级横切：MyMetaObjectHandler、全局异常
 │   └── throwable/{GlobalExceptionHandler, enums/{ErrorCode, BaseErrorCode}, exception/BusinessException}
 ├── config/      # OpenApiConfig、MybatisPlusConfig
-├── security/    # SecurityConfig、JwtAuthenticationFilter、JwtUtil
+├── security/    # SecurityConfig、JWT 过滤器、接口权限过滤器、JwtUtil
 ├── utils/       # 与 Spring 容器协作的工具组件
 └── modules/
     ├── common/  # 跨模块共享的基类与枚举
@@ -205,14 +211,17 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 
 **框架与鉴权**
 
-- 统一响应体 `Response<T>` + `GlobalExceptionHandler` + `BusinessException`。框架错误码在 `ErrorCode`，用户 / 菜单 / 权限角色 / 接口资源各有模块错误码枚举，都实现 `BaseErrorCode`
-- Spring Security 过滤链 + `JwtUtil` + `JwtAuthenticationFilter`（Bearer Token 解析）
+- 统一响应体 `Response<T>` + `GlobalExceptionHandler` + `BusinessException`。框架错误码在 `ErrorCode`，用户 / 菜单 / 权限角色 / 接口资源 / 接口权限各有错误码枚举，都实现 `BaseErrorCode`
+- Spring Security 过滤链 + `JwtUtil` + `JwtAuthenticationFilter`（Bearer Token 解析）+ `ApiPermissionFilter`（接口级校验）
 - `POST /ghost/auth/register`、`POST /ghost/auth/login`（BCrypt，返回 access + refresh token）
 - `POST /ghost/auth/refresh`（匿名可访问；只接受 `tokenType=refresh`，换新的 access token）
 - `JwtAuthenticationFilter` 只把 `tokenType=access` 的票写入登录态
 - `GET /ghost/auth/me`（经 `BaseController.getUserId()` 取 id，再走 `UserMapper.getUserInformation`）
 - `POST /ghost/auth/logout`（只确认登录态，**不吊销 token**）
 - CORS 放行 `http://localhost:5187`；未登录走 `authenticationEntryPoint` 返回 401 统一体
+- 放行路径为 `/ghost/auth/register`、`/ghost/auth/login`、`/ghost/auth/refresh` 以及文档页。已删除残留 `/test`
+- 接口级校验每次现查库，不缓存。`/ghost/auth/me`、`/ghost/auth/logout` 已登录即可。`SUPER_ADMIN` 跳过资源匹配和菜单授权，但仍要求登录且账号可用。`ADMIN` 仍走权限角色
+- 未匹配 `api_resource` 返回 `code=404`，匹配到但 `status=REMOVED` 返回 `code=410`，前端提示都是「接口不可用」。无授权返回 `code=403`，「没有访问该接口的权限」。账号禁用返回 `code=403`，「账号已被禁用」
 - knife4j 接口文档（springdoc 强制覆盖到 2.7.0 以兼容 Spring Framework 6.2.x）
 - Apifox 导入文件只维护 `apifox/ghost_frame.apifox.json`，规范见下文
 
@@ -262,7 +271,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | `POST /ghost/menu/bindApi` | 请求体 `MenuBindingApiDTO`：`menuId`、`menuName`、`apiId`、`path`、`method`。成功时 `data` 为「绑定功能成功」。已存在且 `deleted=0` 时失败。若旧行 `deleted=1`，恢复该行 |
 | `DELETE /ghost/menu/unbindApi` | 请求体同样是 `MenuBindingApiDTO`，实际按 `menuId`、`apiId` 解绑。成功时 `data` 为「解绑成功」或「功能接口已解绑」。解绑是物理删除 `menu_api` 行 |
 
-权限角色都要登录。`permission_role_menu` 的增删走物理删除，不改 `deleted`。用户的分页、详情、新增、更新、删除已有接口，并已写入 Apifox「用户管理」。运行时改归属后如何立即生效尚未实现。`page`、`save`、`getById`、`delete` 已写入 Apifox「权限角色管理」。`getMenuApis`、`bindApi`、`unbindApi` 已写入 Apifox「菜单管理」。
+权限角色都要登录。`permission_role_menu` 的增删走物理删除，不改 `deleted`。用户的分页、详情、新增、更新、删除已有接口，并已写入 Apifox「用户管理」。运行时改归属后，接口校验每次现查库，下一次请求即可生效。`page`、`save`、`getById`、`delete` 已写入 Apifox「权限角色管理」。`getMenuApis`、`bindApi`、`unbindApi` 已写入 Apifox「菜单管理」。
 
 | 接口 | 作用 |
 | --- | --- |
@@ -293,12 +302,12 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 **测试**
 
 - `UserServiceImplTest`：`@ExtendWith(MockitoExtension.class)`，mock `UserMapper` / `PasswordEncoder` / `JwtUtil`，覆盖重复用户名注册、密码错误、登录成功签发 token。**不连库**
+- `ApiResourceMatcherTest`、`ApiPermissionServiceTest`、`ApiPermissionFilterTest`：覆盖路径 pattern 匹配、未匹配 / 已移除分码同文案、无授权、`SUPER_ADMIN` 跳过、`/me` 与 `/logout` 只要求登录。**不连库**
 - `ApiResourceScannerTest`：`@SpringBootTest`，会启动完整上下文，**需要可用的 MySQL**
 - `GhostFrameBackendApplicationTest`：上下文加载测试（文件名无 `s`）
 
 ### 尚未实现
 
-- 接口级校验过滤器。运行时改了菜单或角色后，服务如何立即感知尚未定
 - **服务端 token 吊销**：登出不使已签发的票失效，两张票在各自过期前仍可用
 - 前端工程化：无 ESLint / Prettier、无前端单元测试。UI 已选用 Element Plus。管理后台已有首页、用户管理、角色管理、菜单管理、功能管理，菜单尚未按权限过滤
 
@@ -338,7 +347,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 
 `ghost-frame-frontend/README.md` 仍是 Vite 默认模板，未定制。
 
-角色只影响登录后的落点，**不参与接口鉴权**。`/admin` 只要已登录就能进，普通用户也能从首页点进去。
+角色影响登录后的落点。`SUPER_ADMIN` 跳过后端接口授权。`ADMIN` 与 `USER` 走权限角色。前端 `/admin` 和侧栏尚未按权限过滤，这是 7d。
 
 ---
 
@@ -406,8 +415,8 @@ views/admin/
 | 5 | 前端登录页 + 路由守卫 + 联调 | 已完成（2026-10-24 验收） |
 | 6 | 登出与刷新 Token、测试、日志、仓库补齐 | 已完成（2026-11-06 验收）。Token 刷新链路、`mvn test` 实测通过。表结构后改为 `data_table/` 手工维护 |
 | **7a** | **按业务模块重构分包 + 接口资源池** | **代码已落地，未单独验收**。分包、扫描/比对/应用、去掉 `@MapperScan`、Mapper XML 同包、移除 Flyway 均已完成。2026-11-27 另增用户分页。2026-11-30 `GET /api-resource/list` 改为分页，功能管理页接上筛选与分页 |
-| **7b** | **菜单 + 权限角色** | **进行中（2026-12-23）**。五张表已入库。菜单有列表、新增、详情、修改、删除。菜单功能有查询、绑定、解绑，管理后台功能弹窗已接上。`menu` 已去掉 `icon`。权限角色有分页、保存、详情、删除，保存同时维护角色菜单；管理后台有角色管理页。用户有分页、详情、新增、更新、删除，保存同时维护用户角色；管理后台用户页可新增、编辑、查看、删除。无接口级校验 |
-| 7c | 接口级校验过滤器 + `SecurityConfig` 放行收紧 | 未开始 |
+| **7b** | **菜单 + 权限角色** | **已完成（2026-12-23）**。五张表已入库。菜单有列表、新增、详情、修改、删除。菜单功能有查询、绑定、解绑，管理后台功能弹窗已接上。`menu` 已去掉 `icon`。权限角色有分页、保存、详情、删除，保存同时维护角色菜单；管理后台有角色管理页。用户有分页、详情、新增、更新、删除，保存同时维护用户角色；管理后台用户页可新增、编辑、查看、删除 |
+| **7c** | **接口级校验过滤器 + `SecurityConfig` 放行收紧** | **代码已落地（2026-12-23）**。JWT 之后按 `api_resource` 与权限角色校验。每次现查库。`SUPER_ADMIN` 跳过授权。未匹配与已移除对前端同一句提示，业务码分别为 404 与 410。放行已收紧，已删 `/test` |
 | 7d | 前端权限：拉取权限集合、路由与菜单过滤 | 未开始。管理后台壳、用户管理、角色管理、菜单管理、功能管理已有，菜单未按权限过滤 |
 
 进度以本表为准。不要再引用 2026-11-09 的工作区清单或提交号。
@@ -432,18 +441,18 @@ views/admin/
 8. **access token 有效期 6 小时**（`jwt.expiration-ms: 21600000`，`application.yml` 注释写作「半天」），**refresh token 7 天**（`jwt.refresh-expiration-ms: 604800000`）。Secret 从 `application-local.yml` 的 `jwt.jwt-secret` 注入，不入库。两种票用 claim `tokenType` 区分。
 9. **后端端口 10560**（`server.port`），不是 8080。`vite.config.js` 代理 target 已是 `http://localhost:10560`，两处必须一起改。前端 dev 端口 **5187**，`application.yml` 的 `allowed-origin` 只放行 `http://localhost:5187`。改端口时这两处一起改。
 10. **不要把 `application-local.yml` 提交进去**（`.gitignore` 第 36 行 `**/application-local.yml` 已覆盖，仓库只留 `.example`）。`.idea/` 也已被根 `.gitignore` 第 11 行忽略。
-11. **`UserRole` 只区分账号类型**，不参与接口鉴权。现有接口只区分未登录和已登录。**不要用 `@PreAuthorize` 或 `hasRole`** 把 `USER` / `ADMIN` / `SUPER_ADMIN` 绑到接口上（全后端已无这类注解，别加回去）。权限归属由阶段 7 的独立权限角色承担。
+11. **`UserRole` 区分账号类型。** `USER` 与 `ADMIN` 的接口授权走权限角色。`SUPER_ADMIN` 跳过接口授权，但仍要登录且账号可用。**不要用 `@PreAuthorize` 或 `hasRole`** 把角色绑到接口上（全后端已无这类注解，别加回去）。
 12. **公开注册固定为 `UserRole.USER`**。`RegisterRequestDTO` 里不要加 `role`。
 13. **登出不等于失效**：JWT 无状态，登出后已签发的 access token 在过期前仍能调通受保护接口。当前验收口径是「前端清掉本地 token、后续请求不再带 Authorization」。做服务端吊销前，不要在文档或注释里声称登出已使 token 失效。
 14. **`api_resource` 表不要用 `deleted` 表达接口生命周期**。唯一索引 `uk_ar_path_method` 与逻辑删除会打架：某行被置 `deleted=1` 后仍占着唯一索引，下次扫到相同 path+method 想插入就撞索引。约定是生命周期一律用 `status`（1-存在 / 0-已移除），`deleted` 仅为对齐 `BaseEntity` 而存在，扫描与应用流程都不置它为 1。
-15. **`SecurityConfig` 放行规则偏松且有残留**：用的是 `/*/auth/register`、`/*/auth/login`、`/*/auth/refresh` 单星通配，会放行**任意一级前缀**下的同名路径，与「统一前缀 `/ghost`」的约定不符；另外放行列表里有一条 `/test`，代码中并无对应端点，属调试残留。做阶段 7c 时一并收紧为 `${api}` 注入或显式 `/ghost/auth/**`，并删掉 `/test`。
+15. **`SecurityConfig` 放行已收紧**为 `${api}/auth/register`、`${api}/auth/login`、`${api}/auth/refresh` 以及文档页，并已删除 `/test`。
 
 ### C. 代码风格
 
 16. **`UserServiceImpl`、`ApiResourceServiceImpl`、`MenuServiceImpl` 存在重复依赖**：都 `extends ServiceImpl<XxxMapper, XxxEntity>`（父类已持有 `baseMapper`），又额外注入了同一个 Mapper。功能正常，可直接用父类的 `getBaseMapper()` 去掉冗余字段。
 17. **`@RequiredArgsConstructor` 与 `@Value` 的配合**：`ApiResourceScannerUtil` 的 `apiPrefix` 字段刻意**不加 `final`**。加了它会变成构造器参数，而 Lombok 默认不把字段上的 `@Value` 复制到构造器参数，结果占位符不解析、启动报 `Could not resolve placeholder 'api'`。
 18. **`@Qualifier` 在 `@RequiredArgsConstructor` 下默认失效**：Lombok 不会把它复制到构造器参数。若要用，需在 `ghost-frame-backend/` 根加 `lombok.config`：`lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier`。目前项目未加该文件，按名取 bean 的写法不依赖它。
-19. **菜单名称筛选、业务异常和 `menu_api` 再绑定已按当前代码处理。** `selectListMenu` 按 `name` 模糊查。业务失败走 `BusinessException`。框架错误码在 `ErrorCode`，模块错误码分别在 `UserErrorCode`、`MenuErrorCode`、`PermissionRoleErrorCode`、`ApiResourceErrorCode`，都实现 `BaseErrorCode`。解绑是物理删除 `menu_api`。若库里仍有 `deleted=1` 的旧行，再绑定会恢复该行，避免撞上 `uk_ma_menu_api`。
+19. **菜单名称筛选、业务异常和 `menu_api` 再绑定已按当前代码处理。** `selectListMenu` 按 `name` 模糊查。业务失败走 `BusinessException`。框架错误码在 `ErrorCode`，模块错误码分别在 `UserErrorCode`、`MenuErrorCode`、`PermissionRoleErrorCode`、`ApiResourceErrorCode`，接口权限错误码在 `PermissionErrorCode`，都实现 `BaseErrorCode`。解绑是物理删除 `menu_api`。若库里仍有 `deleted=1` 的旧行，再绑定会恢复该行，避免撞上 `uk_ma_menu_api`。
 
 ---
 
@@ -507,15 +516,11 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 
 模型已经定了，见上文「菜单与权限角色」。不要再加 `permission` 权限点表，也不要在 `api_resource` 上加 `permission_code`。
 
-菜单功能的查询、绑定、解绑已经有接口，管理后台弹窗已接上。权限角色的分页、保存、详情、删除已有，保存会按差集维护 `permission_role_menu`，管理后台角色页已接上。用户已有分页、详情、新增、更新、删除，保存会按差集维护 `user_permission_role`，管理后台用户页已接上。还没做的：
-
-- 运行时改了归属之后如何让校验立即生效。定这个之前不要先上缓存。这是阶段 7c 的设计项
+菜单功能的查询、绑定、解绑已经有接口，管理后台弹窗已接上。权限角色的分页、保存、详情、删除已有，保存会按差集维护 `permission_role_menu`，管理后台角色页已接上。用户已有分页、详情、新增、更新、删除，保存会按差集维护 `user_permission_role`，管理后台用户页已接上。
 
 ### 3. 阶段 7c：接口级校验
 
-- 在 `JwtAuthenticationFilter` 之后加过滤器，用 `PathPatternParser` 匹配 `api_resource.path`（存的是 pattern，不是字面路径）
-- 收紧 `SecurityConfig` 放行规则，删掉 `/test`
-- **不要**用 `@PreAuthorize` + `hasRole`
+代码已落地。校验每次现查库，改完归属后下一次请求生效。联调前需先扫描入库接口、给菜单绑功能、给角色勾菜单、给用户分配角色。`SUPER_ADMIN` 可不配权限角色。
 
 ### 4. 阶段 7d：前端配合
 
@@ -552,8 +557,8 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 - 改接口、请求体或响应体时，同步改 `ghost-frame-backend/apifox/ghost_frame.apifox.json`。不要另建 schema 目录或生成脚本
 - 密钥、数据库密码不进仓库；本地配置用 `application-local.yml` 或环境变量
 - 问答与请求权限用中文；代码注释保持简洁，仅解释非显而易见的逻辑
-- **不要加回 Flyway。** 表结构只维护在 `data_table/`，由人工执行。阶段 7b 的表和菜单、权限角色、用户管理接口已经落地。不要先写过滤器，也不要再加权限点表。运行时改归属后如何立即生效仍属 7c
-- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。2026-12-08 起 7b 进行中：菜单列表和增删改查、菜单功能查询与绑定解绑、菜单管理页已落地。权限角色有分页、保存、详情、删除和角色管理页，并已写入 Apifox。用户有分页、详情、新增、更新、删除和用户管理页，并已写入 Apifox。运行时改归属后如何立即生效仍属 7c
+- **不要加回 Flyway。** 表结构只维护在 `data_table/`，由人工执行。阶段 7b 的表和菜单、权限角色、用户管理接口已经落地。不要再加权限点表。接口级校验已按每次现查库落地，不要先上权限缓存
+- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。2026-12-23 起 7b 已完成，7c 代码已落地：接口权限过滤器、路径 pattern 匹配、`SUPER_ADMIN` 跳过授权、`SecurityConfig` 放行收紧。前端菜单尚未按权限过滤
 
 ---
 
@@ -563,8 +568,7 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 浏览器 (localhost:5187)
     ↓ Vite 代理 /ghost
 Spring Boot (localhost:10560)
-    ↓ SecurityFilterChain → JwtAuthenticationFilter
-    ↓ (阶段 7c 将在此后插入接口级权限校验)
+    ↓ SecurityFilterChain → JwtAuthenticationFilter → ApiPermissionFilter
 modules.{user, api, menu, permission} (controller → service → mapper)
     ↓ MyBatis-Plus
 MySQL (本机，库名 silly_ghost_frame)

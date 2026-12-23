@@ -7,7 +7,7 @@
   },
   "info": {
     "name": "ghost_frame",
-    "description": ""
+    "description": "需登录接口在 JWT 之后做接口级校验。未登录 code=401。无授权 code=403，message=没有访问该接口的权限。未匹配接口资源 code=404，已移除 code=410，message 都是接口不可用。SUPER_ADMIN 跳过接口授权。"
   },
   "projectSetting": {
     "id": "9091441",
