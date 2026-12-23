@@ -8,7 +8,7 @@ import lombok.Getter;
  */
 
 @Getter
-public enum ErrorCode {
+public enum ErrorCode implements BaseErrorCode {
     // 200-成功
     SUCCESS(200, "成功"),
     // 400-请求参数错误
@@ -38,7 +38,9 @@ public enum ErrorCode {
     USERNAME_OR_PASSWORD_ERROR(400, "用户名或密码错误"),
     USER_DISABLED(403, "账号已被禁用"),
     USER_NOT_FOUND(404, "用户不存在"),
-    NICKNAME_EXISTS(400, "昵称已存在");
+    NICKNAME_EXISTS(400, "昵称已存在"),
+    CANNOT_DELETE_SELF(400, "不能删除当前登录用户");
+
 
     private final Integer code;
 

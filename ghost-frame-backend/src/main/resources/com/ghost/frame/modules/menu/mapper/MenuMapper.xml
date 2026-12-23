@@ -7,7 +7,7 @@
         select * from menu
         <where>
             <if test="menuName != null and menuName != ''">
-                menu_name like CONCAT('%', #{menuName}, '%')
+                name like CONCAT('%', #{menuName}, '%')
             </if>
             and deleted = 0
         </where>

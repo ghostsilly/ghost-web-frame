@@ -1,10 +1,12 @@
 package com.ghost.frame.modules.user.controller;
 
+import com.ghost.frame.common.throwable.exception.BusinessException;
 import com.ghost.frame.modules.common.controller.BaseController;
 import com.ghost.frame.modules.common.entity.PageResult;
 import com.ghost.frame.modules.common.entity.Response;
 import com.ghost.frame.modules.user.dto.NewUserDTO;
 import com.ghost.frame.modules.user.dto.UserPageDTO;
+import com.ghost.frame.modules.user.enums.UserErrorCode;
 import com.ghost.frame.modules.user.service.UserService;
 import com.ghost.frame.modules.user.vo.UserPageVO;
 import com.ghost.frame.modules.user.vo.UserVO;
@@ -71,6 +73,23 @@ public class UserController extends BaseController {
   @Operation(summary = "更新用户", description = "请求体是 NewUserDTO，必须带 id。不改密码。按 userBindRoleDTOList 同步角色。成功时 data 为「更新成功」")
   public Response<String> updateUser(@RequestBody NewUserDTO newUserDTO) {
     return Response.success(userService.updateUser(newUserDTO));
+  }
+
+  /**
+   * 删除用户
+   * @param id 用户 ID
+   * @return 删除结果
+   */
+  @DeleteMapping("/delete/{id}")
+  @Operation(
+      summary = "删除用户",
+      description = "逻辑删除用户，并物理删除其角色关联。不能删除当前登录用户。成功时 data 为「删除成功」"
+  )
+  public Response<String> deleteUser(@PathVariable Long id) {
+    if (id.equals(getUserId())) {
+      throw new BusinessException(UserErrorCode.CANNOT_DELETE_SELF);
+    }
+    return Response.success(userService.deleteUser(id));
   }
   
 }

@@ -19,3 +19,8 @@ export function addUser(data) {
 export function updateUser(data) {
   return request.put('/user/update', data)
 }
+
+/** 删除用户：DELETE /ghost/user/delete/{id}。不能删除当前登录用户 */
+export function deleteUser(id) {
+  return request.delete(`/user/delete/${id}`)
+}

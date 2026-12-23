@@ -1,16 +1,20 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/message-box/style/css'
 import { pagePermissionRoles } from '../../../../api/admin/system/role'
-import { addUser, getUser, pageUsers, updateUser } from '../../../../api/admin/system/user'
+import { addUser, deleteUser, getUser, pageUsers, updateUser } from '../../../../api/admin/system/user'
 import { roleLabel } from '../../../../constants/userRole'
 import { statusLabel } from '../../../../constants/admin/system/user'
+import { useUserStore } from '../../../../stores/user'
 
 const ACCOUNT_OPTIONS = [
   { value: 'USER', label: '普通用户' },
   { value: 'ADMIN', label: '管理员' },
 ]
+
+const userStore = useUserStore()
 
 const loading = ref(false)
 const records = ref([])
@@ -249,6 +253,41 @@ async function editFromDetail() {
   await openEdit(current)
 }
 
+async function remove(row) {
+  if (!userStore.userInfo?.id) {
+    try {
+      await userStore.fetchMe()
+    } catch (err) {
+      ElMessage.error(err.message || '获取当前用户失败')
+      return
+    }
+  }
+  if (row.id === userStore.userInfo?.id) {
+    ElMessage.warning('不能删除当前登录用户')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(`确定删除用户「${row.username}」？`, '删除用户', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      confirmButtonClass: 'el-button--danger',
+    })
+  } catch {
+    return
+  }
+  try {
+    const message = await deleteUser(row.id)
+    ElMessage.success(message || '删除成功')
+    if (records.value.length === 1 && query.pageNum > 1) {
+      query.pageNum -= 1
+    }
+    await load()
+  } catch (err) {
+    ElMessage.error(err.message || '删除用户失败')
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -298,11 +337,12 @@ onMounted(load)
         <el-table-column label="更新时间" min-width="170">
           <template #default="{ row }">{{ formatTime(row.updatedTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="140" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <div class="row-actions">
               <el-button link type="primary" @click="openDetail(row)">查看</el-button>
               <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+              <el-button link type="danger" @click="remove(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>

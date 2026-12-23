@@ -8,9 +8,17 @@
 data_table/
 ├── README.md          # 本文件
 ├── schema/            # 全量建表脚本（每张表一个文件）
-│   └── user.sql
-└── migration/         # 增量变更脚本（ALTER），按 年/月/日 分目录
-    └── 2026/10/23/xxx.sql
+│   ├── user.sql
+│   ├── api_resource.sql
+│   ├── menu.sql
+│   ├── menu_api.sql
+│   ├── permission_role.sql
+│   ├── permission_role_menu.sql
+│   └── user_permission_role.sql
+└── migration/         # 增量变更脚本，按 年/月/日 分目录
+    ├── 2026/11/06/user_add_remark.sql
+    ├── 2026/12/01/    # 菜单与权限角色五张表
+    └── 2026/12/03/menu_drop_icon.sql
 ```
 
 - **`schema/` 下的 `*.sql`**：全量建表脚本，新环境 / 重建库时一键执行。

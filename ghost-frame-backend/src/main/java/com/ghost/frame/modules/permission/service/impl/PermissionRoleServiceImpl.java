@@ -3,15 +3,16 @@ package com.ghost.frame.modules.permission.service.impl;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.ghost.frame.common.throwable.enums.ErrorCode;
 import com.ghost.frame.common.throwable.exception.BusinessException;
 import com.ghost.frame.modules.common.entity.PageResult;
 import com.ghost.frame.modules.common.enums.DeleteFlag;
 import com.ghost.frame.modules.permission.dto.PermissionRoleAndMenuDTO;
 import com.ghost.frame.modules.permission.dto.PermissionRolePageDTO;
 import com.ghost.frame.modules.permission.dto.RoleBindMenuDTO;
+import com.ghost.frame.modules.permission.enums.PermissionRoleErrorCode;
 import com.ghost.frame.modules.permission.entity.PermissionRole;
 import com.ghost.frame.modules.permission.entity.PermissionRoleMenu;
 import com.ghost.frame.modules.permission.mapper.PermissionRoleMapper;
@@ -19,6 +20,8 @@ import com.ghost.frame.modules.permission.mapper.PermissionRoleMenuMapper;
 import com.ghost.frame.modules.permission.service.PermissionRoleService;
 import com.ghost.frame.modules.permission.vo.BindMenuVO;
 import com.ghost.frame.modules.permission.vo.RoleMenuVO;
+import com.ghost.frame.modules.user.entity.UserPermissionRole;
+import com.ghost.frame.modules.user.mapper.UserPermissionRoleMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +47,8 @@ public class PermissionRoleServiceImpl
   private final PermissionRoleMapper permissionRoleMapper;
   
   private final PermissionRoleMenuMapper permissionRoleMenuMapper;
+
+  private final UserPermissionRoleMapper userPermissionRoleMapper;
   
   /**
    * 分页查询权限角色。
@@ -77,16 +82,16 @@ public class PermissionRoleServiceImpl
         .eq(PermissionRole::getName, roleAndMenuDTO.getRoleName())
         .eq(PermissionRole::getDeleted, DeleteFlag.NOT_DELETED)
         .count();
-    if (nameCount > 0){
-      throw new BusinessException(ErrorCode.PARAM_REPEAT);
+    if (nameCount > 0) {
+      throw new BusinessException(PermissionRoleErrorCode.ROLE_NAME_EXISTS);
     }
 
     Long codeCount = this.lambdaQuery()
         .eq(PermissionRole::getCode, roleAndMenuDTO.getRoleCode())
         .eq(PermissionRole::getDeleted, DeleteFlag.NOT_DELETED)
         .count();
-    if (codeCount > 0){
-      throw new BusinessException(ErrorCode.PARAM_REPEAT);
+    if (codeCount > 0) {
+      throw new BusinessException(PermissionRoleErrorCode.ROLE_CODE_EXISTS);
     }
     PermissionRole permissionRole = new PermissionRole(
         null,
@@ -97,18 +102,20 @@ public class PermissionRoleServiceImpl
     permissionRole.setRemark(roleAndMenuDTO.getRemark());
     permissionRoleMapper.insert(permissionRole);
 
-    List<PermissionRoleMenu> list = roleAndMenuDTO.getRoleBindMenuDTOList()
-        .stream().map(roleBindMenuDTO -> new PermissionRoleMenu(
-            null, 
-            permissionRole.getId(), 
-            permissionRole.getCode(), 
-            roleBindMenuDTO.getMenuId(), 
-            roleBindMenuDTO.getMenuName(), 
-            roleBindMenuDTO.getMenuType(), 
-            roleBindMenuDTO.getRouteName()
-        )).toList();
-
-    permissionRoleMenuMapper.insert(list);
+    List<RoleBindMenuDTO> bindMenuDTOList = roleAndMenuDTO.getRoleBindMenuDTOList();
+    if (ObjectUtil.isNotEmpty(bindMenuDTOList)) {
+      List<PermissionRoleMenu> list = bindMenuDTOList.stream()
+          .map(roleBindMenuDTO -> new PermissionRoleMenu(
+              null,
+              permissionRole.getId(),
+              permissionRole.getCode(),
+              roleBindMenuDTO.getMenuId(),
+              roleBindMenuDTO.getMenuName(),
+              roleBindMenuDTO.getMenuType(),
+              roleBindMenuDTO.getRouteName()
+          )).toList();
+      permissionRoleMenuMapper.insert(list);
+    }
     return "新增成功";
   }
 
@@ -121,22 +128,28 @@ public class PermissionRoleServiceImpl
   @Override
   @Transactional
   public String updatePermissionRole(PermissionRoleAndMenuDTO roleAndMenuDTO) {
+    PermissionRole storedRole = permissionRoleMapper.selectById(roleAndMenuDTO.getRoleId());
+    if (ObjectUtil.isEmpty(storedRole)
+        || DeleteFlag.DELETED.equals(storedRole.getDeleted())) {
+      throw new BusinessException(PermissionRoleErrorCode.ROLE_NOT_FOUND);
+    }
+
     Long nameCount = this.lambdaQuery()
         .ne(PermissionRole::getId, roleAndMenuDTO.getRoleId())
         .eq(PermissionRole::getName, roleAndMenuDTO.getRoleName())
         .eq(PermissionRole::getDeleted, DeleteFlag.NOT_DELETED)
         .count();
-    if (nameCount > 0){
-      throw new BusinessException(ErrorCode.PARAM_REPEAT);
+    if (nameCount > 0) {
+      throw new BusinessException(PermissionRoleErrorCode.ROLE_NAME_EXISTS);
     }
     
     Long codeCount = this.lambdaQuery()
         .ne(PermissionRole::getId, roleAndMenuDTO.getRoleId())
-        .eq(PermissionRole::getCode, roleAndMenuDTO.getRoleName())
+        .eq(PermissionRole::getCode, roleAndMenuDTO.getRoleCode())
         .eq(PermissionRole::getDeleted, DeleteFlag.NOT_DELETED)
         .count();
-    if (codeCount > 0){
-      throw new BusinessException(ErrorCode.PARAM_REPEAT);
+    if (codeCount > 0) {
+      throw new BusinessException(PermissionRoleErrorCode.ROLE_CODE_EXISTS);
     }
     
     this.lambdaUpdate()
@@ -147,6 +160,8 @@ public class PermissionRoleServiceImpl
         .set(StrUtil.isNotEmpty(roleAndMenuDTO.getRemark()),PermissionRole::getRemark, roleAndMenuDTO.getRemark())
         .update();
 
+    syncRoleRedundantFields(roleAndMenuDTO);
+
     List<PermissionRoleMenu> roleMenuList = permissionRoleMenuMapper.selectList(
         new LambdaQueryWrapper<PermissionRoleMenu>()
             .eq(PermissionRoleMenu::getPermissionRoleId, roleAndMenuDTO.getRoleId())
@@ -156,6 +171,35 @@ public class PermissionRoleServiceImpl
     syncRoleMenus(roleAndMenuDTO, roleMenuList);
 
     return "更新成功";
+  }
+
+  /**
+   * 角色名称或编码变化后，同步关联表里的冗余字段。
+   *
+   * @param roleAndMenuDTO 本次提交的角色
+   */
+  private void syncRoleRedundantFields(PermissionRoleAndMenuDTO roleAndMenuDTO) {
+    if (StrUtil.isNotEmpty(roleAndMenuDTO.getRoleCode())) {
+      permissionRoleMenuMapper.update(
+          null,
+          new LambdaUpdateWrapper<PermissionRoleMenu>()
+              .eq(PermissionRoleMenu::getPermissionRoleId, roleAndMenuDTO.getRoleId())
+              .set(PermissionRoleMenu::getRoleCode, roleAndMenuDTO.getRoleCode())
+      );
+    }
+    if (StrUtil.isNotEmpty(roleAndMenuDTO.getRoleCode())
+        || StrUtil.isNotEmpty(roleAndMenuDTO.getRoleName())) {
+      LambdaUpdateWrapper<UserPermissionRole> userRoleUpdate =
+          new LambdaUpdateWrapper<UserPermissionRole>()
+              .eq(UserPermissionRole::getPermissionRoleId, roleAndMenuDTO.getRoleId());
+      if (StrUtil.isNotEmpty(roleAndMenuDTO.getRoleCode())) {
+        userRoleUpdate.set(UserPermissionRole::getRoleCode, roleAndMenuDTO.getRoleCode());
+      }
+      if (StrUtil.isNotEmpty(roleAndMenuDTO.getRoleName())) {
+        userRoleUpdate.set(UserPermissionRole::getRoleName, roleAndMenuDTO.getRoleName());
+      }
+      userPermissionRoleMapper.update(null, userRoleUpdate);
+    }
   }
 
   /**
@@ -228,7 +272,7 @@ public class PermissionRoleServiceImpl
   public RoleMenuVO getByRole(Long id) {
     PermissionRole permissionRole = permissionRoleMapper.selectById(id);
     if (ObjectUtil.isEmpty(permissionRole)) {
-      throw new BusinessException(ErrorCode.PARAM_NOT_EXIST);
+      throw new BusinessException(PermissionRoleErrorCode.ROLE_NOT_FOUND);
     }
     
     List<PermissionRoleMenu> roleMenuList = permissionRoleMenuMapper.selectList(
@@ -254,11 +298,20 @@ public class PermissionRoleServiceImpl
    * @return 删除结果
    */
   @Override
+  @Transactional
   public String deletePermissionRole(Long id) {
     PermissionRole permissionRole = permissionRoleMapper.selectById(id);
     if (ObjectUtil.isNull(permissionRole)) {
-      throw new BusinessException(ErrorCode.PARAM_NOT_EXIST);
+      throw new BusinessException(PermissionRoleErrorCode.ROLE_NOT_FOUND);
     }
+    permissionRoleMenuMapper.delete(
+        new LambdaQueryWrapper<PermissionRoleMenu>()
+            .eq(PermissionRoleMenu::getPermissionRoleId, id)
+    );
+    userPermissionRoleMapper.delete(
+        new LambdaQueryWrapper<UserPermissionRole>()
+            .eq(UserPermissionRole::getPermissionRoleId, id)
+    );
     permissionRoleMapper.deleteById(id);
     return "删除成功";
   }

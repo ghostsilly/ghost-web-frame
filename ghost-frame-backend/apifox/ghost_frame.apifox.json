@@ -378,7 +378,7 @@
                   ],
                   "oasExtensions": ""
                 },
-                "description": "需登录。请求体是 NewUserDTO。密码由后端写成 123456。用户名与未删除用户重复时失败。userBindRoleDTOList 写入 user_permission_role。成功时 data 为「新增成功」。",
+                "description": "需登录。请求体是 NewUserDTO。密码由后端写成 123456。用户名与未删除用户重复时失败。若同名用户已逻辑删除，则恢复该行再绑定角色。userBindRoleDTOList 写入 user_permission_role。成功时 data 为「新增成功」。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -459,13 +459,98 @@
                   ],
                   "oasExtensions": ""
                 },
-                "description": "需登录。请求体是 NewUserDTO，必须带 id。不改密码。用户名与其他未删除用户重复时失败。用户不存在或已删除时失败。按 userBindRoleDTOList 差集同步角色：请求里没有的删除，多出来的插入。列表为空表示清空该用户角色。用户当前没有角色时也可以更新。成功时 data 为「更新成功」。",
+                "description": "需登录。请求体是 NewUserDTO，必须带 id。不改密码。用户名与其他用户重复时失败，含已删除行。用户不存在或已删除时失败。按 userBindRoleDTOList 差集同步角色：请求里没有的删除，多出来的插入。列表为空或未传表示清空该用户角色。用户当前没有角色时也可以更新。成功时 data 为「更新成功」。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
                 "operationId": "",
                 "sourceUrl": "",
                 "ordering": 40,
+                "cases": [],
+                "mocks": [],
+                "customApiFields": "{}",
+                "advancedSettings": {
+                  "disabledSystemHeaders": {}
+                },
+                "mockScript": {},
+                "codeSamples": [],
+                "commonResponseStatus": {},
+                "responseChildren": [],
+                "visibility": "INHERITED",
+                "moduleId": 8885611,
+                "oasExtensions": "",
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [],
+                "inheritPostProcessors": {},
+                "inheritPreProcessors": {}
+              }
+            },
+            {
+              "name": "删除用户",
+              "api": {
+                "id": "540000024",
+                "method": "delete",
+                "path": "/user/delete/{id}",
+                "parameters": {
+                  "path": [
+                    {
+                      "name": "id",
+                      "required": true,
+                      "enable": true,
+                      "description": "用户主键",
+                      "type": "integer",
+                      "schema": {
+                        "type": "integer",
+                        "description": "用户主键",
+                        "format": "int64"
+                      }
+                    }
+                  ]
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {
+                  "query": [],
+                  "body": [],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "name": "Authorization"
+                    }
+                  ]
+                },
+                "responses": [
+                  {
+                    "id": "170000024",
+                    "code": 200,
+                    "name": "成功",
+                    "headers": [],
+                    "jsonSchema": {
+                      "$ref": "#/definitions/332526066"
+                    },
+                    "itemSchema": {},
+                    "description": "",
+                    "contentType": "json",
+                    "mediaType": ""
+                  }
+                ],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "none",
+                  "parameters": [],
+                  "required": false,
+                  "mediaType": "",
+                  "examples": [],
+                  "oasExtensions": ""
+                },
+                "description": "需登录。按主键逻辑删除用户，并物理删除其 user_permission_role。不能删除当前登录用户。用户不存在或已删除时失败。成功时 data 为「删除成功」。",
+                "tags": [],
+                "status": "developing",
+                "serverId": "",
+                "operationId": "",
+                "sourceUrl": "",
+                "ordering": 50,
                 "cases": [],
                 "mocks": [],
                 "customApiFields": "{}",
@@ -1561,7 +1646,7 @@
                   ],
                   "oasExtensions": ""
                 },
-                "description": "需登录。请求体是 Menu，id 必填。同一父节点下名称不能重复。成功时 data 为「更新菜单成功」。",
+                "description": "需登录。请求体是 Menu，id 必填。同一父节点下名称不能重复。更新后同步 menu_api 和 permission_role_menu 的冗余字段。成功时 data 为「更新菜单成功」。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -1646,7 +1731,7 @@
                   "examples": [],
                   "oasExtensions": ""
                 },
-                "description": "需登录。有子菜单时失败。删除是逻辑删除。成功时 data 为「删除菜单成功」。",
+                "description": "需登录。有子菜单时失败。删除是逻辑删除，并物理删除该菜单的 menu_api 和 permission_role_menu。成功时 data 为「删除菜单成功」。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -1810,7 +1895,7 @@
                   ],
                   "oasExtensions": ""
                 },
-                "description": "需登录。请求体是 MenuBindingApiDTO。同一菜单与接口已绑定且 deleted=0 时失败。成功时 data 为「绑定功能成功」。",
+                "description": "需登录。请求体是 MenuBindingApiDTO。同一菜单与接口已绑定且 deleted=0 时失败。若旧行 deleted=1，则恢复该行。成功时 data 为「绑定功能成功」。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -1889,7 +1974,7 @@
                   ],
                   "oasExtensions": ""
                 },
-                "description": "需登录。请求体是 MenuBindingApiDTO，按 menuId 与 apiId 解绑，将 menu_api.deleted 置为 1。成功时 data 为「解绑成功」或「功能接口已解绑」。",
+                "description": "需登录。请求体是 MenuBindingApiDTO，按 menuId 与 apiId 解绑，物理删除 menu_api 行。成功时 data 为「解绑成功」或「功能接口已解绑」。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -2125,7 +2210,7 @@
                   ],
                   "oasExtensions": ""
                 },
-                "description": "需登录。请求体是 PermissionRoleAndMenuDTO。无 roleId 为新增，成功时 data 为「新增成功」；有 roleId 为更新，成功时 data 为「更新成功」。名称或编码与未删除角色重复时失败。更新按菜单差集同步 permission_role_menu：请求里没有的关联物理删除，两边都有的不改，多出来的插入。roleBindMenuDTOList 为空表示清空该角色的菜单。",
+                "description": "需登录。请求体是 PermissionRoleAndMenuDTO。无 roleId 为新增，成功时 data 为「新增成功」；有 roleId 为更新，成功时 data 为「更新成功」。名称或编码与未删除角色重复时失败，更新时编码查重用 roleCode。roleBindMenuDTOList 为空或未传时，新增不写关联，更新清空该角色菜单。更新后同步 permission_role_menu.role_code 和 user_permission_role 的 role_code、role_name。更新按菜单差集同步：请求里没有的关联物理删除，两边都有的不改，多出来的插入。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -2295,7 +2380,7 @@
                   "examples": [],
                   "oasExtensions": ""
                 },
-                "description": "需登录。按主键物理删除权限角色。成功时 data 为「删除成功」。不删除 permission_role_menu。角色不存在时失败。",
+                "description": "需登录。按主键物理删除权限角色，并物理删除 permission_role_menu 和 user_permission_role。成功时 data 为「删除成功」。角色不存在时失败。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -3525,12 +3610,12 @@
                   "name": "UserSaveResponse",
                   "displayName": "UserSaveResponse",
                   "id": "#/definitions/332526066",
-                  "description": "Response<String>。POST /ghost/user/add 成功时 data 为「新增成功」。PUT /ghost/user/update 成功时 data 为「更新成功」。",
+                  "description": "Response<String>。POST /ghost/user/add 成功时 data 为「新增成功」。PUT /ghost/user/update 成功时 data 为「更新成功」。DELETE /ghost/user/delete/{id} 成功时 data 为「删除成功」。",
                   "schema": {
                     "jsonSchema": {
                       "$schema": "http://json-schema.org/draft-07/schema#",
                       "title": "UserSaveResponse",
-                      "description": "Response<String>。POST /ghost/user/add 成功时 data 为「新增成功」。PUT /ghost/user/update 成功时 data 为「更新成功」。",
+                      "description": "Response<String>。POST /ghost/user/add 成功时 data 为「新增成功」。PUT /ghost/user/update 成功时 data 为「更新成功」。DELETE /ghost/user/delete/{id} 成功时 data 为「删除成功」。",
                       "type": "object",
                       "x-apifox-folder": "用户模块/响应体",
                       "required": [
