@@ -6,6 +6,7 @@ import com.ghost.frame.modules.user.dto.LoginRequestDTO;
 import com.ghost.frame.modules.user.dto.RefreshRequestDTO;
 import com.ghost.frame.modules.user.dto.RegisterRequestDTO;
 import com.ghost.frame.modules.user.service.UserService;
+import com.ghost.frame.modules.user.vo.CurrentUserVO;
 import com.ghost.frame.modules.user.vo.LoginRequestVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -42,9 +43,9 @@ public class LoginRegisterController extends BaseController {
     return Response.success(userService.register(registerRequestDTO));
   }
   
-  @Operation(summary = "获取当前用户信息")
+  @Operation(summary = "获取当前用户信息", description = "已登录即可。含当前用户可见菜单")
   @GetMapping("/me")
-  public Response<LoginRequestVO> obtainTheCurrentUser() {
+  public Response<CurrentUserVO> obtainTheCurrentUser() {
     Long userId = getUserId();
     return Response.success(userService.obtainTheCurrentUser(userId));
   } 

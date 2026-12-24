@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("${api}/permission-role")
-@Tag(name = "权限角色管理", description = "权限角色")
+@Tag(name = "角色管理", description = "权限角色")
 @RequiredArgsConstructor
 public class PermissionRoleController extends BaseController {
   

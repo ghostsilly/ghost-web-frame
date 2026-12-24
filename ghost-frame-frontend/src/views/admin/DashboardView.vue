@@ -9,12 +9,19 @@ const userStore = useUserStore()
 const loading = ref(false)
 
 const roleText = computed(() => roleLabel(userStore.userInfo?.role))
+const permissionRoleText = computed(() => {
+  const roleList = userStore.userInfo?.roleList ?? []
+  if (!roleList.length) {
+    return '无'
+  }
+  return roleList.map((item) => item.roleName || item.roleCode).join('、')
+})
 
 onMounted(async () => {
   if (!userStore.isLoggedIn) {
     return
   }
-  if (!userStore.userInfo) {
+  if (!userStore.userInfo || !Array.isArray(userStore.userInfo.menuList)) {
     loading.value = true
     try {
       await userStore.fetchMe()
@@ -45,6 +52,7 @@ onMounted(async () => {
         <el-descriptions-item label="角色">
           <el-tag>{{ roleText }}</el-tag>
         </el-descriptions-item>
+        <el-descriptions-item label="权限角色">{{ permissionRoleText }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
   </div>

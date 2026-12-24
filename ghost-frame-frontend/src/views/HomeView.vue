@@ -10,6 +10,13 @@ const userStore = useUserStore()
 const loading = ref(false)
 
 const roleText = computed(() => roleLabel(userStore.userInfo?.role))
+const permissionRoleText = computed(() => {
+  const roleList = userStore.userInfo?.roleList ?? []
+  if (!roleList.length) {
+    return '无'
+  }
+  return roleList.map((item) => item.roleName || item.roleCode).join('、')
+})
 
 async function loadMe() {
   loading.value = true
@@ -27,7 +34,9 @@ onMounted(() => {
   if (!userStore.isLoggedIn) {
     return
   }
-  const needMe = !userStore.userInfo || isAccessTokenExpired()
+  const needMe = !userStore.userInfo
+    || !Array.isArray(userStore.userInfo.menuList)
+    || isAccessTokenExpired()
   if (needMe) {
     loadMe()
   }
@@ -57,12 +66,20 @@ async function handleLogout() {
       <p><span class="k">昵称</span>{{ userStore.userInfo.nickname }}</p>
       <p><span class="k">用户名</span>{{ userStore.userInfo.username }}</p>
       <p><span class="k">角色</span>{{ roleText }}</p>
+      <p><span class="k">权限角色</span>{{ permissionRoleText }}</p>
     </section>
 
     <p v-else-if="loading" class="tip">正在加载用户信息</p>
 
     <div class="actions">
-      <button type="button" class="btn-ghost" @click="router.push('/admin')">进入管理后台</button>
+      <button
+        v-if="userStore.hasAdminAccess"
+        type="button"
+        class="btn-ghost"
+        @click="router.push('/admin')"
+      >
+        进入管理后台
+      </button>
       <button type="button" class="btn-ghost" @click="handleLogout">登出</button>
     </div>
   </main>
@@ -89,7 +106,7 @@ async function handleLogout() {
 }
 
 .k {
-  flex: 0 0 64px;
+  flex: 0 0 72px;
   color: var(--text);
 }
 

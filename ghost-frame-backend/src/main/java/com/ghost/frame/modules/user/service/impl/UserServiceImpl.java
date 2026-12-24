@@ -18,6 +18,12 @@ import com.ghost.frame.modules.user.enums.UserStatus;
 import com.ghost.frame.modules.user.mapper.UserPermissionRoleMapper;
 import com.ghost.frame.modules.user.service.UserService;
 import com.ghost.frame.modules.user.mapper.UserMapper;
+import com.ghost.frame.modules.menu.service.MenuService;
+import com.ghost.frame.modules.permission.entity.PermissionRole;
+import com.ghost.frame.modules.permission.enums.PermissionRoleStatus;
+import com.ghost.frame.modules.permission.mapper.PermissionRoleMapper;
+import com.ghost.frame.modules.user.vo.CurrentUserRoleVO;
+import com.ghost.frame.modules.user.vo.CurrentUserVO;
 import com.ghost.frame.modules.user.vo.LoginRequestVO;
 import com.ghost.frame.modules.user.vo.UserPageVO;
 import com.ghost.frame.modules.user.vo.UserVO;
@@ -47,6 +53,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
   private final JwtUtil jwtUtil;
   
   private final UserPermissionRoleMapper userPermissionRoleMapper;
+
+  private final MenuService menuService;
+
+  private final PermissionRoleMapper permissionRoleMapper;
   
 
   /**
@@ -162,8 +172,57 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
    * @return 用户信息
    */
   @Override
-  public LoginRequestVO obtainTheCurrentUser(Long userId) {
-    return userMapper.getUserInformation(userId);
+  public CurrentUserVO obtainTheCurrentUser(Long userId) {
+    LoginRequestVO storedUser = userMapper.getUserInformation(userId);
+    if (ObjectUtil.isEmpty(storedUser)) {
+      throw new BusinessException(UserErrorCode.USER_NOT_FOUND);
+    }
+    CurrentUserVO currentUserVO = new CurrentUserVO();
+    currentUserVO.setId(storedUser.getId());
+    currentUserVO.setNickname(storedUser.getNickname());
+    currentUserVO.setUsername(storedUser.getUsername());
+    currentUserVO.setRole(storedUser.getRole());
+    currentUserVO.setRoleList(listEnabledRoles(userId));
+    currentUserVO.setMenuList(
+        menuService.listVisibleMenus(userId, storedUser.getRole())
+    );
+    return currentUserVO;
+  }
+
+  /**
+   * 查出当前用户已绑定且启用的权限角色。
+   *
+   * @param userId 当前用户
+   * @return 权限角色列表，没有时为空列表
+   */
+  private List<CurrentUserRoleVO> listEnabledRoles(Long userId) {
+    List<UserPermissionRole> bindList = userPermissionRoleMapper.selectList(
+        new LambdaQueryWrapper<UserPermissionRole>()
+            .eq(UserPermissionRole::getUserId, userId)
+            .eq(UserPermissionRole::getDeleted, DeleteFlag.NOT_DELETED)
+    );
+    if (bindList.isEmpty()) {
+      return List.of();
+    }
+    List<Long> roleIdList = bindList.stream()
+        .map(UserPermissionRole::getPermissionRoleId)
+        .distinct()
+        .toList();
+    List<PermissionRole> roleList = permissionRoleMapper.selectList(
+        new LambdaQueryWrapper<PermissionRole>()
+            .in(PermissionRole::getId, roleIdList)
+            .eq(PermissionRole::getStatus, PermissionRoleStatus.ENABLED)
+            .eq(PermissionRole::getDeleted, DeleteFlag.NOT_DELETED)
+    );
+    List<CurrentUserRoleVO> roleVOList = new ArrayList<>();
+    for (PermissionRole role : roleList) {
+      CurrentUserRoleVO roleVO = new CurrentUserRoleVO();
+      roleVO.setRoleId(role.getId());
+      roleVO.setRoleCode(role.getCode());
+      roleVO.setRoleName(role.getName());
+      roleVOList.add(roleVO);
+    }
+    return roleVOList;
   }
 
   /**

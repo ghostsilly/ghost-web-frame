@@ -4,6 +4,7 @@ import com.ghost.frame.modules.common.entity.PageResult;
 import com.ghost.frame.modules.user.dto.*;
 import com.ghost.frame.modules.user.entity.User;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.ghost.frame.modules.user.vo.CurrentUserVO;
 import com.ghost.frame.modules.user.vo.LoginRequestVO;
 import com.ghost.frame.modules.user.vo.UserPageVO;
 import com.ghost.frame.modules.user.vo.UserVO;
@@ -32,7 +33,7 @@ public interface UserService extends IService<User> {
    * @param userId 用户ID
    * @return 当前用户
    */
-  LoginRequestVO obtainTheCurrentUser(Long userId);
+  CurrentUserVO obtainTheCurrentUser(Long userId);
   /**
    * 刷新Token
    * @param refreshRequestDTO 刷新Token参数

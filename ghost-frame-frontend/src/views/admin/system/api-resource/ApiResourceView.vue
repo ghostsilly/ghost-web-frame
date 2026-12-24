@@ -12,6 +12,7 @@ const scanVisible = ref(false)
 const resources = ref([])
 const total = ref(0)
 const diff = ref(null)
+const moduleOptions = ref([])
 
 const query = reactive({
   pageNum: 1,
@@ -104,6 +105,40 @@ function onSizeChange(size) {
   loadList()
 }
 
+async function loadModuleOptions() {
+  const names = new Set()
+  let pageNum = 1
+  const pageSize = 100
+  try {
+    while (true) {
+      const data = await listResources({ pageNum, pageSize })
+      const records = data?.records ?? []
+      for (const item of records) {
+        const name = String(item.module || '').trim()
+        if (name) {
+          names.add(name)
+        }
+      }
+      const totalCount = Number(data?.total ?? 0)
+      if (!records.length || pageNum * pageSize >= totalCount) {
+        break
+      }
+      pageNum += 1
+    }
+    moduleOptions.value = [...names].sort((a, b) => a.localeCompare(b, 'zh-CN'))
+  } catch {
+    moduleOptions.value = []
+  }
+}
+
+function queryApiModules(queryString, callback) {
+  const keyword = String(queryString || '').trim().toLowerCase()
+  const suggestions = moduleOptions.value
+    .filter((name) => !keyword || name.toLowerCase().includes(keyword))
+    .map((name) => ({ value: name }))
+  callback(suggestions)
+}
+
 async function scan() {
   scanLoading.value = true
   try {
@@ -175,14 +210,17 @@ async function apply() {
         `新增 ${result?.inserted ?? 0}，更新 ${result?.updated ?? 0}，移除 ${result?.removed ?? 0}`,
       )
       scanVisible.value = false
-      await loadList()
+      await Promise.all([loadList(), loadModuleOptions()])
     }
   } finally {
     applyLoading.value = false
   }
 }
 
-onMounted(loadList)
+onMounted(() => {
+  loadList()
+  loadModuleOptions()
+})
 </script>
 
 <template>
@@ -289,75 +327,87 @@ onMounted(loadList)
     </el-dialog>
 
     <el-card class="api-card" shadow="never">
-      <el-form :inline="true" class="query-form" @submit.prevent="search">
-        <el-form-item label="方法">
-          <el-select v-model="query.method" clearable placeholder="全部" style="width: 120px">
-            <el-option label="GET" value="GET" />
-            <el-option label="POST" value="POST" />
-            <el-option label="PUT" value="PUT" />
-            <el-option label="PATCH" value="PATCH" />
-            <el-option label="DELETE" value="DELETE" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="路径">
-          <el-input v-model="query.path" clearable placeholder="路径" />
-        </el-form-item>
-        <el-form-item label="模块">
-          <el-input v-model="query.module" clearable placeholder="模块" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="search">查询</el-button>
-          <el-button @click="reset">重置</el-button>
-        </el-form-item>
-      </el-form>
-      <div class="scan-bar">
-        <el-button :loading="scanLoading" @click="scan">扫描接口</el-button>
-      </div>
-      <div class="table-wrap">
-      <el-table
-        v-loading="listLoading"
-        class="resource-table"
-        :data="resources"
-        height="100%"
-        stripe
-        :empty-text="listLoading ? ' ' : '暂无已入库接口'"
-      >
-        <el-table-column label="方法" width="96" align="center">
-          <template #default="{ row }">
-            <el-tag :type="methodTag(row.method)" size="small" effect="plain">
-              {{ row.method || 'ANY' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="path"
-          label="路径"
-          min-width="160"
-          class-name="path-cell"
-          show-overflow-tooltip
-        />
-        <el-table-column prop="module" label="模块" width="128" show-overflow-tooltip />
-        <el-table-column prop="summary" label="说明" min-width="120" show-overflow-tooltip />
-        <el-table-column label="状态" width="118">
-          <template #default="{ row }">
-            <el-tag :type="row.status === 'REMOVED' ? 'info' : 'success'" effect="light" round>
-              {{ apiStatusLabel(row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-      </el-table>
-      </div>
-      <div class="pager">
-        <el-pagination
-          background
-          layout="total, sizes, prev, pager, next"
-          :current-page="query.pageNum"
-          :page-size="query.pageSize"
-          :page-sizes="[20, 50, 100]"
-          :total="total"
-          @current-change="onPageChange"
-          @size-change="onSizeChange"
-        />
+      <div class="api-card-body">
+        <el-form :inline="true" class="query-form" @submit.prevent="search">
+          <el-form-item label="方法">
+            <el-select v-model="query.method" clearable placeholder="全部" style="width: 120px">
+              <el-option label="GET" value="GET" />
+              <el-option label="POST" value="POST" />
+              <el-option label="PUT" value="PUT" />
+              <el-option label="PATCH" value="PATCH" />
+              <el-option label="DELETE" value="DELETE" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="路径">
+            <el-input v-model="query.path" clearable placeholder="路径" />
+          </el-form-item>
+          <el-form-item label="模块">
+            <el-autocomplete
+              v-model="query.module"
+              :fetch-suggestions="queryApiModules"
+              clearable
+              trigger-on-focus
+              placeholder="模块"
+              style="width: 220px"
+            />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="search">查询</el-button>
+            <el-button @click="reset">重置</el-button>
+          </el-form-item>
+        </el-form>
+        <div class="scan-bar">
+          <el-button :loading="scanLoading" @click="scan">扫描接口</el-button>
+        </div>
+        <div class="table-wrap">
+          <el-table
+            v-loading="listLoading"
+            class="resource-table"
+            :data="resources"
+            height="100%"
+            stripe
+            :empty-text="listLoading ? ' ' : '暂无已入库接口'"
+          >
+            <el-table-column label="方法" width="96" align="center">
+              <template #default="{ row }">
+                <el-tag :type="methodTag(row.method)" size="small" effect="plain">
+                  {{ row.method || 'ANY' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column
+              prop="path"
+              label="路径"
+              min-width="160"
+              show-overflow-tooltip
+            >
+              <template #default="{ row }">
+                <span class="path-text">{{ row.path }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="module" label="模块" width="128" show-overflow-tooltip />
+            <el-table-column prop="summary" label="说明" min-width="120" show-overflow-tooltip />
+            <el-table-column label="状态" width="118">
+              <template #default="{ row }">
+                <el-tag :type="row.status === 'REMOVED' ? 'info' : 'success'" effect="light" round>
+                  {{ apiStatusLabel(row.status) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+        <div class="pager">
+          <el-pagination
+            background
+            layout="total, sizes, prev, pager, next"
+            :current-page="query.pageNum"
+            :page-size="query.pageSize"
+            :page-sizes="[20, 50, 100]"
+            :total="total"
+            @current-change="onPageChange"
+            @size-change="onSizeChange"
+          />
+        </div>
       </div>
     </el-card>
   </div>
@@ -374,13 +424,15 @@ onMounted(loadList)
 .api-card {
   flex: 1;
   min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
 
-.api-card :deep(.el-card__body) {
+.api-card-body {
   flex: 1;
   min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -404,7 +456,7 @@ onMounted(loadList)
   margin-top: 16px;
 }
 
-.resource-table :deep(.path-cell .cell) {
+.path-text {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
 }

@@ -3,20 +3,16 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowDown,
-  Avatar,
-  Connection,
   Expand,
   Fold,
-  HomeFilled,
-  Menu,
-  Setting,
   SwitchButton,
-  User,
   UserFilled,
 } from '@element-plus/icons-vue'
+import AdminSideMenu from '../components/AdminSideMenu.vue'
 import { useUserStore } from '../stores/user'
 
 const NARROW_QUERY = '(max-width: 768px)'
+const WRAPPER_DIR_NAMES = ['根目录', '管理后台']
 
 const route = useRoute()
 const router = useRouter()
@@ -25,6 +21,46 @@ const userStore = useUserStore()
 const collapsed = ref(false)
 // 菜单高亮跟随当前路由；子路由为空路径时 route.path 就是 /admin
 const activeMenu = computed(() => route.path)
+
+function buildMenuTree(list) {
+  return hoistWrapperDirs(pruneEmptyDirs(list ?? []))
+}
+
+/** 只跳过根目录、管理后台，系统管理这类分组要留在侧栏里 */
+function hoistWrapperDirs(nodes) {
+  let current = nodes
+  while (
+    current.length === 1
+    && current[0].type === 'DIR'
+    && WRAPPER_DIR_NAMES.includes(current[0].name)
+    && current[0].children?.length
+  ) {
+    current = current[0].children
+  }
+  return current
+}
+
+function pruneEmptyDirs(nodes) {
+  return nodes
+    .map((item) => ({
+      ...item,
+      children: pruneEmptyDirs(item.children ?? []),
+    }))
+    .filter((item) => item.type !== 'DIR' || item.children.length)
+}
+
+function collectDirIndexes(nodes, indexes = []) {
+  for (const item of nodes) {
+    if (item.type === 'DIR') {
+      indexes.push(`dir-${item.id}`)
+      collectDirIndexes(item.children ?? [], indexes)
+    }
+  }
+  return indexes
+}
+
+const sideMenus = computed(() => buildMenuTree(userStore.menuList))
+const openedMenus = computed(() => collectDirIndexes(sideMenus.value))
 
 let narrowMedia
 
@@ -93,36 +129,11 @@ onBeforeUnmount(() => {
         <el-menu
           class="admin-menu"
           :default-active="activeMenu"
-          :default-openeds="['system']"
+          :default-openeds="openedMenus"
           :collapse="collapsed"
           router
         >
-          <el-menu-item index="/admin">
-            <el-icon><HomeFilled /></el-icon>
-            <span>首页</span>
-          </el-menu-item>
-          <el-sub-menu index="system">
-            <template #title>
-              <el-icon><Setting /></el-icon>
-              <span>系统管理</span>
-            </template>
-            <el-menu-item index="/admin/users">
-              <el-icon><User /></el-icon>
-              <span>用户管理</span>
-            </el-menu-item>
-            <el-menu-item index="/admin/roles">
-              <el-icon><Avatar /></el-icon>
-              <span>角色管理</span>
-            </el-menu-item>
-            <el-menu-item index="/admin/menus">
-              <el-icon><Menu /></el-icon>
-              <span>菜单管理</span>
-            </el-menu-item>
-            <el-menu-item index="/admin/api-resources">
-              <el-icon><Connection /></el-icon>
-              <span>功能管理</span>
-            </el-menu-item>
-          </el-sub-menu>
+          <AdminSideMenu :menus="sideMenus" />
         </el-menu>
       </el-aside>
 

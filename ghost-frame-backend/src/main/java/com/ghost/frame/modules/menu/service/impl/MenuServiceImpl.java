@@ -16,17 +16,29 @@ import com.ghost.frame.modules.menu.enums.MenuErrorCode;
 import com.ghost.frame.modules.menu.mapper.MenuApiMapper;
 import com.ghost.frame.modules.menu.mapper.MenuMapper;
 import com.ghost.frame.modules.menu.service.MenuService;
+import com.ghost.frame.modules.menu.enums.MenuStatus;
 import com.ghost.frame.modules.menu.vo.ApiResourceVO;
 import com.ghost.frame.modules.menu.vo.MenuApisVO;
+import com.ghost.frame.modules.permission.entity.PermissionRole;
 import com.ghost.frame.modules.permission.entity.PermissionRoleMenu;
+import com.ghost.frame.modules.permission.enums.PermissionRoleStatus;
+import com.ghost.frame.modules.permission.mapper.PermissionRoleMapper;
 import com.ghost.frame.modules.permission.mapper.PermissionRoleMenuMapper;
+import com.ghost.frame.modules.user.entity.UserPermissionRole;
+import com.ghost.frame.modules.user.enums.UserRole;
+import com.ghost.frame.modules.user.mapper.UserPermissionRoleMapper;
+import com.ghost.frame.modules.user.vo.CurrentUserMenuVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 菜单服务实现。
@@ -45,6 +57,10 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
   private final ApiResourceMapper apiResourceMapper;
 
   private final PermissionRoleMenuMapper permissionRoleMenuMapper;
+
+  private final PermissionRoleMapper permissionRoleMapper;
+
+  private final UserPermissionRoleMapper userPermissionRoleMapper;
   
   /**
    * 分页查询菜单。
@@ -55,6 +71,35 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
   @Override
   public List<Menu> listMenu(String menuName) {
     return menuMapper.selectListMenu(menuName);
+  }
+
+  /**
+   * 查出当前用户可见菜单。超级管理员返回全部启用菜单。
+   * 其他人按启用角色授权，并补齐祖先目录。
+   *
+   * @param userId 当前用户
+   * @param userRole 账号类型
+   * @return 可见菜单树，根节点在顶层
+   */
+  @Override
+  public List<CurrentUserMenuVO> listVisibleMenus(Long userId, UserRole userRole) {
+    List<Menu> enabledMenuList = listEnabledMenus();
+    if (enabledMenuList.isEmpty()) {
+      return List.of();
+    }
+    if (UserRole.SUPER_ADMIN.equals(userRole)) {
+      return toMenuVoList(enabledMenuList);
+    }
+    Set<Long> grantedIdSet = listGrantedMenuIds(userId);
+    if (grantedIdSet.isEmpty()) {
+      return List.of();
+    }
+    Map<Long, Menu> enabledById = indexById(enabledMenuList);
+    fillAncestorIds(grantedIdSet, enabledById);
+    List<Menu> visibleList = enabledMenuList.stream()
+        .filter(menu -> grantedIdSet.contains(menu.getId()))
+        .toList();
+    return toMenuVoList(visibleList);
   }
 
   /**
@@ -242,6 +287,137 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
       return "解绑成功";
     }
     return "功能接口已解绑";
+  }
+
+  /**
+   * 查出全部启用且未删除的菜单，按排序和主键升序。
+   *
+   * @return 启用菜单
+   */
+  private List<Menu> listEnabledMenus() {
+    return menuMapper.selectList(
+        new LambdaQueryWrapper<Menu>()
+            .eq(Menu::getStatus, MenuStatus.ENABLED)
+            .eq(Menu::getDeleted, DeleteFlag.NOT_DELETED)
+            .orderByAsc(Menu::getSortOrder)
+            .orderByAsc(Menu::getId)
+    );
+  }
+
+  /**
+   * 按用户当前启用角色收集已授权菜单 ID。
+   *
+   * @param userId 当前用户
+   * @return 已授权菜单 ID
+   */
+  private Set<Long> listGrantedMenuIds(Long userId) {
+    List<Long> roleIdList = listEnabledRoleIds(userId);
+    if (roleIdList.isEmpty()) {
+      return Set.of();
+    }
+    List<PermissionRoleMenu> bindList = permissionRoleMenuMapper.selectList(
+        new LambdaQueryWrapper<PermissionRoleMenu>()
+            .in(PermissionRoleMenu::getPermissionRoleId, roleIdList)
+            .eq(PermissionRoleMenu::getDeleted, DeleteFlag.NOT_DELETED)
+    );
+    Set<Long> menuIdSet = new HashSet<>();
+    for (PermissionRoleMenu bindRow : bindList) {
+      menuIdSet.add(bindRow.getMenuId());
+    }
+    return menuIdSet;
+  }
+
+  /**
+   * 查出用户当前仍启用的权限角色。
+   *
+   * @param userId 当前用户
+   * @return 启用角色 ID 列表
+   */
+  private List<Long> listEnabledRoleIds(Long userId) {
+    List<UserPermissionRole> bindList = userPermissionRoleMapper.selectList(
+        new LambdaQueryWrapper<UserPermissionRole>()
+            .eq(UserPermissionRole::getUserId, userId)
+            .eq(UserPermissionRole::getDeleted, DeleteFlag.NOT_DELETED)
+    );
+    if (bindList.isEmpty()) {
+      return List.of();
+    }
+    List<Long> roleIdList = bindList.stream()
+        .map(UserPermissionRole::getPermissionRoleId)
+        .distinct()
+        .toList();
+    List<PermissionRole> roleList = permissionRoleMapper.selectList(
+        new LambdaQueryWrapper<PermissionRole>()
+            .in(PermissionRole::getId, roleIdList)
+            .eq(PermissionRole::getStatus, PermissionRoleStatus.ENABLED)
+            .eq(PermissionRole::getDeleted, DeleteFlag.NOT_DELETED)
+    );
+    return roleList.stream().map(PermissionRole::getId).toList();
+  }
+
+  /**
+   * 把启用菜单按 ID 做成索引，便于向上补祖先。
+   *
+   * @param enabledMenuList 启用菜单
+   * @return 菜单索引
+   */
+  private Map<Long, Menu> indexById(List<Menu> enabledMenuList) {
+    Map<Long, Menu> enabledById = new HashMap<>();
+    for (Menu menu : enabledMenuList) {
+      enabledById.put(menu.getId(), menu);
+    }
+    return enabledById;
+  }
+
+  /**
+   * 把已授权菜单的启用祖先补进集合，保证侧栏能组成树。
+   *
+   * @param grantedIdSet 已授权及待补齐的菜单 ID
+   * @param enabledById 启用菜单索引
+   */
+  private void fillAncestorIds(
+      Set<Long> grantedIdSet,
+      Map<Long, Menu> enabledById
+  ) {
+    List<Long> pendingIdList = new ArrayList<>(grantedIdSet);
+    for (int index = 0; index < pendingIdList.size(); index++) {
+      Menu menu = enabledById.get(pendingIdList.get(index));
+      if (menu == null || menu.getParentId() == null) {
+        continue;
+      }
+      Long parentId = menu.getParentId();
+      if (enabledById.containsKey(parentId) && grantedIdSet.add(parentId)) {
+        pendingIdList.add(parentId);
+      }
+    }
+  }
+
+  /**
+   * 把菜单实体转成树。父节点不在本次结果里时，该节点作为根。
+   *
+   * @param menuList 可见菜单
+   * @return 根节点列表
+   */
+  private List<CurrentUserMenuVO> toMenuVoList(List<Menu> menuList) {
+    List<CurrentUserMenuVO> nodeList = menuList.stream()
+        .map(CurrentUserMenuVO::fromMenu)
+        .toList();
+    Map<Long, CurrentUserMenuVO> nodeById = new HashMap<>();
+    for (CurrentUserMenuVO node : nodeList) {
+      nodeById.put(node.getId(), node);
+    }
+    List<CurrentUserMenuVO> rootList = new ArrayList<>();
+    for (CurrentUserMenuVO node : nodeList) {
+      CurrentUserMenuVO parent = node.getParentId() == null
+          ? null
+          : nodeById.get(node.getParentId());
+      if (parent == null || parent.getId().equals(node.getId())) {
+        rootList.add(node);
+        continue;
+      }
+      parent.getChildren().add(node);
+    }
+    return rootList;
   }
 
   /**

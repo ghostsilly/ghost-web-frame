@@ -1262,7 +1262,7 @@
                     "name": "成功",
                     "headers": [],
                     "jsonSchema": {
-                      "$ref": "#/definitions/332526019"
+                      "$ref": "#/definitions/332526072"
                     },
                     "itemSchema": {},
                     "description": "",
@@ -1279,7 +1279,7 @@
                   "examples": [],
                   "oasExtensions": ""
                 },
-                "description": "返回当前登录用户。token 字段可能为空",
+                "description": "已登录即可。返回当前用户信息和可见菜单扁平列表",
                 "tags": [],
                 "status": "released",
                 "serverId": "",
@@ -3092,12 +3092,12 @@
                   "name": "LoginRequestVO",
                   "displayName": "LoginRequestVO",
                   "id": "#/definitions/332526018",
-                  "description": "登录、注册、当前用户、刷新 token 的 data。GET /me 与刷新结果里 token 字段可能为空。",
+                  "description": "登录、注册、刷新 token 的 data。刷新结果里 token 字段可能为空。",
                   "schema": {
                     "jsonSchema": {
                       "$schema": "http://json-schema.org/draft-07/schema#",
                       "title": "LoginRequestVO",
-                      "description": "登录、注册、当前用户、刷新 token 的 data。GET /me 与刷新结果里 token 字段可能为空。",
+                      "description": "登录、注册、刷新 token 的 data。刷新结果里 token 字段可能为空。",
                       "type": "object",
                       "x-apifox-folder": "登录模块/响应体",
                       "properties": {
@@ -3136,12 +3136,12 @@
                   "name": "LoginResponse",
                   "displayName": "LoginResponse",
                   "id": "#/definitions/332526019",
-                  "description": "Response<LoginRequestVO>。登录、注册、获取当前用户、刷新 token。成功时 code=200，message=运行成功。",
+                  "description": "Response<LoginRequestVO>。登录、注册、刷新 token。成功时 code=200，message=运行成功。",
                   "schema": {
                     "jsonSchema": {
                       "$schema": "http://json-schema.org/draft-07/schema#",
                       "title": "LoginResponse",
-                      "description": "Response<LoginRequestVO>。登录、注册、获取当前用户、刷新 token。成功时 code=200，message=运行成功。",
+                      "description": "Response<LoginRequestVO>。登录、注册、刷新 token。成功时 code=200，message=运行成功。",
                       "type": "object",
                       "x-apifox-folder": "登录模块/响应体",
                       "required": [
@@ -3226,6 +3226,183 @@
                         "ADMIN",
                         "SUPER_ADMIN"
                       ]
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "CurrentUserMenuVO",
+                  "displayName": "CurrentUserMenuVO",
+                  "id": "#/definitions/332526070",
+                  "description": "当前用户可见菜单。GET /ghost/auth/me 的 menuList 项。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "CurrentUserMenuVO",
+                      "description": "当前用户可见菜单。GET /ghost/auth/me 的 menuList 项。",
+                      "type": "object",
+                      "x-apifox-folder": "登录模块/响应体",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "菜单 ID"
+                        },
+                        "parentId": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "format": "int64",
+                          "description": "父菜单 ID，空表示根节点"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "菜单名称"
+                        },
+                        "type": {
+                          "description": "类型",
+                          "$ref": "#/definitions/332526030"
+                        },
+                        "routeName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "前端路由 name，目录和按钮为空"
+                        },
+                        "sortOrder": {
+                          "type": "integer",
+                          "description": "同级排序，小的在前"
+                        },
+                        "children": {
+                          "type": "array",
+                          "description": "子菜单",
+                          "items": {
+                            "$ref": "#/definitions/332526070"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "CurrentUserVO",
+                  "displayName": "CurrentUserVO",
+                  "id": "#/definitions/332526071",
+                  "description": "当前登录用户信息，含权限角色和可见菜单。GET /ghost/auth/me。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "CurrentUserVO",
+                      "description": "当前登录用户信息，含权限角色和可见菜单。GET /ghost/auth/me。",
+                      "type": "object",
+                      "x-apifox-folder": "登录模块/响应体",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "主键 id"
+                        },
+                        "nickname": {
+                          "type": "string",
+                          "description": "昵称"
+                        },
+                        "username": {
+                          "type": "string",
+                          "description": "用户名"
+                        },
+                        "role": {
+                          "description": "角色",
+                          "$ref": "#/definitions/332526021"
+                        },
+                        "roleList": {
+                          "type": "array",
+                          "description": "当前用户已绑定且启用的权限角色",
+                          "items": {
+                            "$ref": "#/definitions/332526073"
+                          }
+                        },
+                        "menuList": {
+                          "type": "array",
+                          "description": "当前用户可见菜单树，根节点在顶层",
+                          "items": {
+                            "$ref": "#/definitions/332526070"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "CurrentUserRoleVO",
+                  "displayName": "CurrentUserRoleVO",
+                  "id": "#/definitions/332526073",
+                  "description": "当前用户已绑定且启用的权限角色。GET /ghost/auth/me 的 roleList 项。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "CurrentUserRoleVO",
+                      "description": "当前用户已绑定且启用的权限角色。GET /ghost/auth/me 的 roleList 项。",
+                      "type": "object",
+                      "x-apifox-folder": "登录模块/响应体",
+                      "properties": {
+                        "roleId": {
+                          "type": "integer",
+                          "format": "int64",
+                          "description": "权限角色 ID"
+                        },
+                        "roleCode": {
+                          "type": "string",
+                          "description": "角色编码"
+                        },
+                        "roleName": {
+                          "type": "string",
+                          "description": "角色名称"
+                        }
+                      }
+                    }
+                  },
+                  "visibility": "INHERITED",
+                  "moduleId": 8885611
+                },
+                {
+                  "name": "CurrentUserResponse",
+                  "displayName": "CurrentUserResponse",
+                  "id": "#/definitions/332526072",
+                  "description": "Response<CurrentUserVO>。GET /ghost/auth/me。成功时 code=200，message=运行成功。",
+                  "schema": {
+                    "jsonSchema": {
+                      "$schema": "http://json-schema.org/draft-07/schema#",
+                      "title": "CurrentUserResponse",
+                      "description": "Response<CurrentUserVO>。GET /ghost/auth/me。成功时 code=200，message=运行成功。",
+                      "type": "object",
+                      "x-apifox-folder": "登录模块/响应体",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer",
+                          "description": "响应码",
+                          "example": 200
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "响应信息",
+                          "example": "运行成功"
+                        },
+                        "data": {
+                          "description": "当前用户信息",
+                          "$ref": "#/definitions/332526071"
+                        }
+                      }
                     }
                   },
                   "visibility": "INHERITED",

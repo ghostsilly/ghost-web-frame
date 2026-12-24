@@ -68,6 +68,17 @@ const filteredNotBindingApis = computed(() => {
   })
 })
 
+const apiModuleOptions = computed(() => {
+  const names = new Set()
+  for (const item of [...bindingApis.value, ...notBindingApis.value]) {
+    const name = String(item.module || '').trim()
+    if (name) {
+      names.add(name)
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b, 'zh-CN'))
+})
+
 const parentChoices = computed(() =>
   directories.value.filter((item) => item.id !== form.id),
 )
@@ -152,15 +163,17 @@ const rules = {
   type: [{ required: true, message: '请选择类型', trigger: 'change' }],
   status: [{ required: true, message: '请选择状态', trigger: 'change' }],
   routeName: [{
-    validator: (_rule, value, callback) => {
-      if (form.type === 'PAGE' && !String(value || '').trim()) {
-        callback(new Error('请输入路由名'))
-        return
-      }
-      callback()
-    },
+    validator: validateRouteName,
     trigger: 'blur',
   }],
+}
+
+function validateRouteName(_rule, value, callback) {
+  if (form.type === 'PAGE' && !String(value || '').trim()) {
+    callback(new Error('请输入路由名'))
+    return
+  }
+  callback()
 }
 
 function emptyForm() {
@@ -288,12 +301,18 @@ function ensureParentOption(row) {
   directories.value = [row, ...directories.value]
 }
 
+async function clearFormValidate() {
+  await nextTick()
+  formRef.value?.clearValidate()
+}
+
 async function openCreate(parent) {
   resetForm()
   if (parent?.id) {
     form.parentId = parent.id
   }
   dialogVisible.value = true
+  await clearFormValidate()
   dialogLoading.value = true
   try {
     await loadDirectories()
@@ -312,10 +331,12 @@ async function openCreate(parent) {
 async function openEdit(row) {
   resetForm()
   dialogVisible.value = true
+  await clearFormValidate()
   dialogLoading.value = true
   try {
     const [data] = await Promise.all([getMenu(row.id), loadDirectories()])
     resetForm(data)
+    await clearFormValidate()
   } catch (err) {
     dialogVisible.value = false
     ElMessage.error(err.message || '获取菜单失败')
@@ -352,6 +373,14 @@ function resetApiQuery() {
   apiQuery.method = ''
   apiQuery.path = ''
   apiQuery.module = ''
+}
+
+function queryApiModules(queryString, callback) {
+  const keyword = String(queryString || '').trim().toLowerCase()
+  const suggestions = apiModuleOptions.value
+    .filter((name) => !keyword || name.toLowerCase().includes(keyword))
+    .map((name) => ({ value: name }))
+  callback(suggestions)
 }
 
 async function openApis(row) {
@@ -465,6 +494,7 @@ onMounted(load)
         :data="treeData"
         row-key="id"
         border
+        highlight-current-row
         :tree-props="{ children: 'children' }"
       >
         <el-table-column prop="name" label="名称" min-width="220" />
@@ -499,17 +529,22 @@ onMounted(load)
         <el-table-column label="操作" width="292" fixed="right">
           <template #default="{ row }">
             <div class="row-actions">
-              <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-              <el-button link type="primary" @click="openApis(row)">功能</el-button>
-              <el-button link type="primary" @click="openCreate(row)">添加下级菜单</el-button>
-              <el-button link type="danger" @click="remove(row)">删除</el-button>
+              <el-button class="table-link" link type="primary" @click="openEdit(row)">编辑</el-button>
+              <el-button class="table-link" link type="primary" @click="openApis(row)">功能</el-button>
+              <el-button class="table-link" link type="primary" @click="openCreate(row)">添加下级菜单</el-button>
+              <el-button class="table-link table-link-danger" link type="danger" @click="remove(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px">
+    <el-dialog
+      v-model="dialogVisible"
+      :title="dialogTitle"
+      width="520px"
+      @closed="clearFormValidate"
+    >
       <div v-loading="dialogLoading">
         <el-form ref="formRef" :model="form" :rules="rules" label-width="88px">
           <el-form-item label="名称" prop="name">
@@ -538,7 +573,7 @@ onMounted(load)
               />
             </el-select>
           </el-form-item>
-          <el-form-item v-if="form.type === 'PAGE'" label="路由名" prop="routeName">
+          <el-form-item v-show="form.type === 'PAGE'" label="路由名" prop="routeName">
             <el-input v-model="form.routeName" maxlength="64" placeholder="前端路由 name" />
           </el-form-item>
           <el-form-item label="排序">
@@ -559,7 +594,13 @@ onMounted(load)
       <div v-loading="apiLoading">
         <div class="api-section">
           <div class="api-section-title">已绑定（{{ bindingApis.length }}）</div>
-          <el-table :data="bindingApis" max-height="240" empty-text="暂无已绑定功能">
+          <el-table
+            class="api-table"
+            :data="bindingApis"
+            max-height="240"
+            empty-text="暂无已绑定功能"
+            highlight-current-row
+          >
             <el-table-column label="方法" width="96" align="center">
               <template #default="{ row }">
                 <el-tag :type="methodTag(row.method)" size="small" effect="plain">
@@ -573,6 +614,7 @@ onMounted(load)
             <el-table-column label="操作" width="88" align="center" fixed="right">
               <template #default="{ row }">
                 <el-button
+                  class="table-link table-link-danger"
                   link
                   type="danger"
                   :loading="unbindingApiId === row.id"
@@ -587,8 +629,8 @@ onMounted(load)
         <div class="api-section">
           <div class="api-section-title">未绑定（{{ filteredNotBindingApis.length }}）</div>
           <el-form class="api-query" @submit.prevent>
-            <el-form-item label="方法">
-              <el-select v-model="apiQuery.method" clearable placeholder="全部">
+            <el-form-item class="api-query-item" label="方法">
+              <el-select class="api-query-method" v-model="apiQuery.method" clearable placeholder="全部">
                 <el-option label="GET" value="GET" />
                 <el-option label="POST" value="POST" />
                 <el-option label="PUT" value="PUT" />
@@ -596,15 +638,29 @@ onMounted(load)
                 <el-option label="DELETE" value="DELETE" />
               </el-select>
             </el-form-item>
-            <el-form-item label="路径" class="api-query-grow">
-              <el-input v-model="apiQuery.path" clearable placeholder="路径" />
+            <el-form-item class="api-query-item api-query-grow" label="路径">
+              <el-input class="api-query-field" v-model="apiQuery.path" clearable placeholder="路径" />
             </el-form-item>
-            <el-form-item label="模块" class="api-query-grow">
-              <el-input v-model="apiQuery.module" clearable placeholder="模块" />
+            <el-form-item class="api-query-item api-query-grow" label="模块">
+              <el-autocomplete
+                class="api-query-field"
+                v-model="apiQuery.module"
+                :fetch-suggestions="queryApiModules"
+                :debounce="0"
+                clearable
+                trigger-on-focus
+                placeholder="模块"
+              />
             </el-form-item>
             <el-button @click="resetApiQuery">重置</el-button>
           </el-form>
-          <el-table :data="filteredNotBindingApis" max-height="280" empty-text="暂无未绑定功能">
+          <el-table
+            class="api-table"
+            :data="filteredNotBindingApis"
+            max-height="280"
+            empty-text="暂无未绑定功能"
+            highlight-current-row
+          >
             <el-table-column label="方法" width="96" align="center">
               <template #default="{ row }">
                 <el-tag :type="methodTag(row.method)" size="small" effect="plain">
@@ -618,6 +674,7 @@ onMounted(load)
             <el-table-column label="操作" width="88" align="center" fixed="right">
               <template #default="{ row }">
                 <el-button
+                  class="table-link"
                   link
                   type="primary"
                   :loading="bindingApiId === row.id"
@@ -639,12 +696,37 @@ onMounted(load)
   margin-bottom: 12px;
 }
 
-.menu-table {
+.menu-table,
+.api-table {
   width: 100%;
+  --el-table-row-hover-bg-color: var(--el-color-primary-light-7);
+  --el-table-current-row-bg-color: var(--el-color-primary-light-5);
 }
 
-.menu-table :deep(.el-scrollbar__view) {
+.menu-table {
   padding-bottom: 12px;
+}
+
+.table-link {
+  --el-button-text-color: var(--el-color-primary);
+  --el-button-hover-link-text-color: var(--el-color-primary-dark-2);
+  color: var(--el-color-primary);
+}
+
+.table-link:hover,
+.table-link:focus {
+  color: var(--el-color-primary-dark-2);
+}
+
+.table-link-danger {
+  --el-button-text-color: var(--el-color-danger);
+  --el-button-hover-link-text-color: var(--el-color-danger-dark-2);
+  color: var(--el-color-danger);
+}
+
+.table-link-danger:hover,
+.table-link-danger:focus {
+  color: var(--el-color-danger-dark-2);
 }
 
 .row-actions {
@@ -676,15 +758,11 @@ onMounted(load)
   margin-bottom: 10px;
 }
 
-.api-query :deep(.el-form-item) {
+.api-query-item {
   margin: 0;
 }
 
-.api-query :deep(.el-form-item__label) {
-  padding-right: 8px;
-}
-
-.api-query :deep(.el-select) {
+.api-query-method {
   width: 112px;
 }
 
@@ -693,7 +771,7 @@ onMounted(load)
   min-width: 0;
 }
 
-.api-query-grow :deep(.el-input) {
+.api-query-field {
   width: 100%;
 }
 </style>

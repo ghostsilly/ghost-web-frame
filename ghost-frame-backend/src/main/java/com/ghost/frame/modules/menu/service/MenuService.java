@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.ghost.frame.modules.menu.dto.MenuBindingApiDTO;
 import com.ghost.frame.modules.menu.entity.Menu;
 import com.ghost.frame.modules.menu.vo.MenuApisVO;
+import com.ghost.frame.modules.user.enums.UserRole;
+import com.ghost.frame.modules.user.vo.CurrentUserMenuVO;
 
 import java.util.List;
 
@@ -20,6 +22,16 @@ public interface MenuService extends IService<Menu> {
    * @return 菜单分页结果
    */
   List<Menu> listMenu(String menuName);
+
+  /**
+   * 查出当前用户可见菜单。超级管理员返回全部启用菜单。
+   * 其他人按启用角色授权，并补齐祖先目录。
+   *
+   * @param userId 当前用户
+   * @param userRole 账号类型
+   * @return 可见菜单树，根节点在顶层
+   */
+  List<CurrentUserMenuVO> listVisibleMenus(Long userId, UserRole userRole);
 
   /**
    * 添加菜单。
