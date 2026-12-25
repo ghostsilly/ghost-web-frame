@@ -9,7 +9,7 @@
 | 层 | 选型 | 状态 |
 | --- | --- | --- |
 | 后端 | Java 17 + Spring Boot 3.5.16 + Maven | 已接入 Web / Validation / Security |
-| 前端 | Vue 3 + Vite + Element Plus 2.14 | 登录 / 注册 / 首页、管理后台壳、axios、Pinia、路由守卫已落地 |
+| 前端 | Vue 3 + Vite + Element Plus 2.14 | 登录 / 注册 / 首页、管理后台壳、axios、Pinia、路由守卫已落地。侧栏与后台路由已按 `/me` 的可见菜单过滤 |
 | 数据库 | MySQL + MyBatis-Plus 3.5.9 | 已接入。`user`、`api_resource` 已用。`menu`、`menu_api`、`permission_role`、`permission_role_menu`、`user_permission_role` 的全量与增量脚本已入库，需手工执行 |
 | 鉴权 | JWT（jjwt 0.12.6）+ Spring Security | 已接入登录态与接口级校验。`SUPER_ADMIN` 跳过接口授权 |
 | 接口文档 | knife4j 4.5.0 + springdoc-openapi 2.7.0 | 已接入 |
@@ -80,7 +80,8 @@ ghost-web-frame/
 │       │       │   ├── mapper/{UserMapper, UserPermissionRoleMapper}.java   # @Mapper
 │       │       │   ├── dto/{LoginRequestDTO, RegisterRequestDTO, RefreshRequestDTO,
 │       │       │   │       UserPageDTO, NewUserDTO, UserBindRoleDTO}.java
-│       │       │   ├── vo/{LoginRequestVO, UserPageVO, UserVO}.java
+│       │       │   ├── vo/{LoginRequestVO, CurrentUserVO, CurrentUserRoleVO,
+│       │       │   │       CurrentUserMenuVO, UserPageVO, UserVO}.java
 │       │       │   └── enums/{UserRole, UserStatus, UserErrorCode}.java
 │       │       ├── api/                   # 接口资源池（阶段 7 第一块）
 │       │           ├── controller/ApiResourceController.java
@@ -134,14 +135,15 @@ ghost-web-frame/
         ├── api/admin/system/api-resource.js  # scanDiff / applyDiff / listResources
         ├── api/admin/system/role.js       # pagePermissionRoles / getPermissionRole / savePermissionRole / deletePermissionRole
         ├── components/PasswordInput.vue
+        ├── components/AdminSideMenu.vue  # 按可见菜单递归渲染侧栏，按钮不进侧栏
         ├── constants/userRole.js         # UserRole 枚举名 → 中文，首页与后台共用
         ├── constants/admin/system/user.js # UserStatus 枚举名 → 中文
         ├── constants/admin/system/menu.js # 菜单类型、状态中文
         ├── constants/admin/system/api-resource.js  # 接口状态、差异字段中文
         ├── constants/admin/system/role.js # 权限角色状态中文
-        ├── layouts/AdminLayout.vue       # 管理后台顶栏、可折叠侧栏、返回前台、登出
-        ├── router/index.js                # / /login /register /admin + beforeEach
-        ├── stores/user.js                 # token 持久化与 login / register / fetchMe / logout
+        ├── layouts/AdminLayout.vue       # 管理后台顶栏、按 menuList 渲染侧栏、返回前台、登出
+        ├── router/index.js                # / /login /register /admin + beforeEach，后台路由按页面权限过滤
+        ├── stores/user.js                 # token 持久化、login / register / fetchMe / logout，以及 menuList 与页面权限
         └── views/
             ├── HomeView.vue
             ├── login/{LoginView, RegisterView}.vue
@@ -216,7 +218,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 - `POST /ghost/auth/register`、`POST /ghost/auth/login`（BCrypt，返回 access + refresh token）
 - `POST /ghost/auth/refresh`（匿名可访问；只接受 `tokenType=refresh`，换新的 access token）
 - `JwtAuthenticationFilter` 只把 `tokenType=access` 的票写入登录态
-- `GET /ghost/auth/me`（经 `BaseController.getUserId()` 取 id，再走 `UserMapper.getUserInformation`）
+- `GET /ghost/auth/me`（经 `BaseController.getUserId()` 取 id。返回 `CurrentUserVO`：`id`、`nickname`、`username`、`role`、`roleList`、`menuList`。`roleList` 是已绑定且启用的权限角色。`menuList` 是可见菜单树：`SUPER_ADMIN` 返回全部启用菜单，其他人按启用角色授权并补齐祖先目录）
 - `POST /ghost/auth/logout`（只确认登录态，**不吊销 token**）
 - CORS 放行 `http://localhost:5187`；未登录走 `authenticationEntryPoint` 返回 401 统一体
 - 放行路径为 `/ghost/auth/register`、`/ghost/auth/login`、`/ghost/auth/refresh` 以及文档页。已删除残留 `/test`
@@ -240,10 +242,10 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 
 | 接口 | 作用 |
 | --- | --- |
-| `GET /ghost/user/page` | Query：`pageNum`、`pageSize`、`username`、`nickname`、`status`。返回 `PageResult<UserPageVO>` |
+| `GET /ghost/user/page` | Query：`pageNum`、`pageSize`、`username`、`nickname`、`status`。`status` 按枚举等值过滤，空则不过滤。返回 `PageResult<UserPageVO>` |
 | `GET /ghost/user/get/{userId}` | 返回 `UserVO`：`id`、`nickName`、`username`、`role`、`status`、`remark`、`userBindRoleDTOList`、`updateTime`、`updateBy`。角色项是 `UserBindRoleDTO`：`roleId`、`roleCode`、`roleName`。用户不存在或已删除时失败 |
-| `POST /ghost/user/add` | 请求体 `NewUserDTO`：`nickName`、`username`、`role`、`status`、`remark`、`userBindRoleDTOList`。密码由后端写成 `123456`。用户名与未删除用户重复时失败。若同名用户已逻辑删除，则恢复该行再绑定角色。成功时 `data` 为「新增成功」 |
-| `PUT /ghost/user/update` | 请求体同样是 `NewUserDTO`，必须带 `id`。不改密码。用户名与其他用户重复时失败，含已删除行，避免撞上 `uk_user_username`。按 `userBindRoleDTOList` 差集同步角色，列表为空或未传表示清空。用户当前没有角色时也可以更新。成功时 `data` 为「更新成功」 |
+| `POST /ghost/user/add` | 请求体 `NewUserDTO`：`nickName`、`username`、`role`、`status`、`remark`、`userBindRoleDTOList`。`nickName`、`username`、`role`、`status` 必填，`username` 长度 5 到 20。密码由后端写成 `123456`。用户名与未删除用户重复时失败。若同名用户已逻辑删除，则恢复该行再绑定角色。成功时 `data` 为「新增成功」 |
+| `PUT /ghost/user/update` | 请求体同样是 `NewUserDTO`，必须带 `id`。必填项与新增相同。不改密码。用户名与其他用户重复时失败，含已删除行，避免撞上 `uk_user_username`。按 `userBindRoleDTOList` 差集同步角色，列表为空或未传表示清空。用户当前没有角色时也可以更新。成功时 `data` 为「更新成功」 |
 | `DELETE /ghost/user/delete/{id}` | 逻辑删除用户，并物理删除其 `user_permission_role`。不能删除当前登录用户。用户不存在或已删除时失败。成功时 `data` 为「删除成功」 |
 
 **菜单与权限角色（阶段 7b，2026-12-01 起）**
@@ -309,7 +311,7 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 ### 尚未实现
 
 - **服务端 token 吊销**：登出不使已签发的票失效，两张票在各自过期前仍可用
-- 前端工程化：无 ESLint / Prettier、无前端单元测试。UI 已选用 Element Plus。管理后台已有首页、用户管理、角色管理、菜单管理、功能管理，菜单尚未按权限过滤
+- 前端工程化：无 ESLint / Prettier、无前端单元测试。UI 已选用 Element Plus。管理后台已有首页、用户管理、角色管理、菜单管理、功能管理。侧栏和后台路由已按可见页面过滤，页面上的新增、编辑、删除等按钮尚未按 `BUTTON` 菜单显隐
 
 ---
 
@@ -331,23 +333,24 @@ API 统一前缀：`/ghost/**`，由 `${api}` 配置注入。
 | `src/api/admin/system/menu.js` | `listMenus` / `getMenu` / `saveMenu` / `updateMenu` / `deleteMenu` / `getMenuApis` / `bindMenuApi` / `unbindMenuApi`。解绑是 `DELETE`，请求体放在 `data` |
 | `src/api/admin/system/api-resource.js` | `scanDiff` / `applyDiff` / `listResources`（列表走 Query 分页） |
 | `src/api/admin/system/role.js` | `pagePermissionRoles` / `getPermissionRole` / `savePermissionRole` / `deletePermissionRole`。保存走 `POST /permission-role/save` |
-| `src/stores/user.js` | 两张票写入 `localStorage`；`login`、`register` 写入用户信息；`fetchMe` 合并 `/me`；`logout` 先调接口，无论成败都清本地 |
-| `src/router/index.js` | `/`、`/login`、`/register`、`/admin`。`beforeEach`：无 token 去登录；目标是首页时不带 `redirect`，避免管理员登录后被送回首页。已登录再进登录/注册时，`ADMIN` / `SUPER_ADMIN` 去 `/admin`，其余回首页 |
+| `src/stores/user.js` | 两张票写入 `localStorage`；`login`、`register` 写入用户信息；`fetchMe` 合并 `/me` 的 `roleList`、`menuList`；`hasAdminAccess` 看是否有可见页面；`canAccessAdminRoute` 按页面 `routeName` 判断；`logout` 先调接口，无论成败都清本地 |
+| `src/router/index.js` | `/`、`/login`、`/register`、`/admin`。`beforeEach`：无 token 去登录；目标是首页时不带 `redirect`，避免有后台权限的人登录后被送回首页。已登录再进登录/注册时，有后台页面权限去 `/admin`，其余回首页。进入 `/admin` 时没有可见页面则回首页；目标页面不在 `menuList` 里则落到第一个有权限的后台页 |
 | `src/components/PasswordInput.vue` | `toggleVisible` 在明文和圆点间切换，按钮为眼睛图标 |
-| `src/views/login/LoginView.vue` | 密码框用 `PasswordInput`；用户名框回车聚焦密码框；校验与登录失败显示在对应输入框下方。成功后优先按 `redirect` 回跳，否则管理员进 `/admin`，普通用户回首页 |
+| `src/views/login/LoginView.vue` | 密码框用 `PasswordInput`；用户名框回车聚焦密码框；校验与登录失败显示在对应输入框下方。成功后优先按 `redirect` 回跳，否则有后台页面权限进 `/admin`，其余回首页 |
 | `src/views/login/RegisterView.vue` | 字段顺序：昵称、用户名、密码、确认密码。两个密码框用 `PasswordInput`；校验与 `RegisterRequestDTO` 对齐；成功后自动登录 |
 | `src/constants/userRole.js` | `roleLabel` 把 `USER` / `ADMIN` / `SUPER_ADMIN` 转成中文。首页与管理后台共用 |
-| `src/views/HomeView.vue` | 展示昵称、用户名、角色；无 `userInfo` 或 access token 已过期时调 `fetchMe`，并按 `exp` 定时再拉一次以触发刷新；可进入管理后台；登出后回 `/login` |
-| `src/layouts/AdminLayout.vue` | 顶栏：折叠按钮、品牌、返回前台、用户菜单。`handleCommand` 只在 `logout` 时清登录态并去 `/login`。侧栏：首页、系统管理（用户管理、角色管理、菜单管理、功能管理）。宽度 ≤ 768px 时默认收起，宽屏默认展开 |
-| `src/views/admin/DashboardView.vue` | `/admin` 默认页。页头「首页」加通栏个人信息（昵称、用户名、角色标签）。没有 `userInfo` 时拉 `/me`，失败则登出并回登录页 |
-| `src/views/admin/system/user/UserPageView.vue` | `/admin/users`。无页头标题。用户名、昵称、状态筛选，分页列表。可新增、编辑、查看详情、删除。新增和编辑共用弹窗：左侧昵称、用户名、账户、状态、备注，右侧勾选权限角色。新增初始密码为 `123456`。编辑先调 `GET /user/get/{userId}` 回填备注和已绑定角色。删除前确认，不能删除当前登录用户 |
-| `src/views/admin/system/menu/MenuPageView.vue` | `/admin/menus`。无页头标题。按名称查 `GET /menu/list`，结果在前端按 `parentId` 组成树，默认展开。新增默认类型是目录。可编辑、添加下级、删除。功能弹窗分已绑定、未绑定两表；未绑定可绑定，已绑定可解绑，成功后重新拉 `GET /menu/getMenuApis/{id}` |
+| `src/views/HomeView.vue` | 展示昵称、用户名、角色、权限角色；无 `userInfo`、没有 `menuList` 或 access token 已过期时调 `fetchMe`，并按 `exp` 定时再拉一次以触发刷新；有后台页面权限才显示进入管理后台；登出后回 `/login` |
+| `src/components/AdminSideMenu.vue` | 按传入菜单树渲染目录和页面。按钮不进侧栏。页面用 `routeName` 解析路径，旧数据里的路径也能对上 |
+| `src/layouts/AdminLayout.vue` | 顶栏：折叠按钮、品牌、返回前台、用户菜单。`handleCommand` 只在 `logout` 时清登录态并去 `/login`。侧栏来自 `/me` 的 `menuList`，会跳过名为「根目录」「管理后台」的单层包装目录，并去掉空目录。宽度 ≤ 768px 时默认收起，宽屏默认展开 |
+| `src/views/admin/DashboardView.vue` | `/admin` 默认页。页头「首页」加通栏个人信息（昵称、用户名、角色标签、权限角色）。没有 `userInfo` 或没有 `menuList` 时拉 `/me`，失败则登出并回登录页 |
+| `src/views/admin/system/user/UserPageView.vue` | `/admin/users`。无页头标题。用户名、昵称、状态筛选，分页列表。查询失败时清空列表并提示。可新增、编辑、查看详情、删除。新增和编辑共用弹窗：左侧昵称、用户名、账户、状态、备注，右侧勾选权限角色。新增初始密码为 `123456`。编辑先调 `GET /user/get/{userId}` 回填备注和已绑定角色。删除前确认，不能删除当前登录用户 |
+| `src/views/admin/system/menu/MenuPageView.vue` | `/admin/menus`。无页头标题。先拉完整 `GET /menu/list`，再在前端按名称过滤并保留祖先，按 `parentId` 组成树，默认展开。父菜单可选目录、页面和按钮，选项显示上级路径。新增默认类型是目录。可编辑、添加下级、删除。功能弹窗分已绑定、未绑定两表；未绑定可绑定，已绑定可解绑，成功后重新拉 `GET /menu/getMenuApis/{id}` |
 | `src/views/admin/system/role/RolePageView.vue` | `/admin/roles`，路由名 `admin-roles`。无页头标题。按角色名称分页。新增、编辑共用弹窗：左侧名称、编码、状态、备注，右侧菜单树。树来自 `GET /menu/list`，按 `parentId` 组成并默认展开。保存提交 `PermissionRoleAndMenuDTO`。编辑先调 `GET /permission-role/getById/{id}`，用 `bindMenuVOList` 勾选已授权的叶子菜单 |
 | `src/views/admin/system/api-resource/ApiResourceView.vue` | `/admin/api-resources`。无页头标题。路径、方法、模块筛选，分页表（方法、路径、模块、说明、状态）。「扫描接口」在筛选栏下方，差异弹窗分新增 / 修改 / 删除三区勾选后保存 |
 
 `ghost-frame-frontend/README.md` 仍是 Vite 默认模板，未定制。
 
-角色影响登录后的落点。`SUPER_ADMIN` 跳过后端接口授权。`ADMIN` 与 `USER` 走权限角色。前端 `/admin` 和侧栏尚未按权限过滤，这是 7d。
+能否进入管理后台看 `/me` 返回的可见页面，不看账号类型 `ADMIN`。`SUPER_ADMIN` 跳过后端接口授权，并拿到全部启用菜单。`ADMIN` 与 `USER` 走权限角色。侧栏和后台路由已按可见页面过滤。页面按钮尚未按 `BUTTON` 菜单显隐。
 
 ---
 
@@ -417,7 +420,7 @@ views/admin/
 | **7a** | **按业务模块重构分包 + 接口资源池** | **代码已落地，未单独验收**。分包、扫描/比对/应用、去掉 `@MapperScan`、Mapper XML 同包、移除 Flyway 均已完成。2026-11-27 另增用户分页。2026-11-30 `GET /api-resource/list` 改为分页，功能管理页接上筛选与分页 |
 | **7b** | **菜单 + 权限角色** | **已完成（2026-12-23）**。五张表已入库。菜单有列表、新增、详情、修改、删除。菜单功能有查询、绑定、解绑，管理后台功能弹窗已接上。`menu` 已去掉 `icon`。权限角色有分页、保存、详情、删除，保存同时维护角色菜单；管理后台有角色管理页。用户有分页、详情、新增、更新、删除，保存同时维护用户角色；管理后台用户页可新增、编辑、查看、删除 |
 | **7c** | **接口级校验过滤器 + `SecurityConfig` 放行收紧** | **代码已落地（2026-12-23）**。JWT 之后按 `api_resource` 与权限角色校验。每次现查库。`SUPER_ADMIN` 跳过授权。未匹配与已移除对前端同一句提示，业务码分别为 404 与 410。放行已收紧，已删 `/test` |
-| 7d | 前端权限：拉取权限集合、路由与菜单过滤 | 未开始。管理后台壳、用户管理、角色管理、菜单管理、功能管理已有，菜单未按权限过滤 |
+| **7d** | **前端权限：拉取权限集合、路由与菜单过滤** | **代码已落地（2026-12-25）**。`/me` 返回 `roleList`、`menuList`。登录后拉取可见菜单，侧栏按菜单树渲染，后台路由按页面 `routeName` 过滤。页面按钮尚未按 `BUTTON` 菜单显隐 |
 
 进度以本表为准。不要再引用 2026-11-09 的工作区清单或提交号。
 
@@ -525,7 +528,8 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 ### 4. 阶段 7d：前端配合
 
 - 接口资源页的扫描弹窗、分页列表和筛选已经接上。差异仍按新增 / 修改 / 删除三区展示，每区带全选框，**删除区默认不勾**。修改区渲染「旧值 → 新值」。提交拼成 `ApiResourceApplyDTO`；`skipped > 0` 时提示重新扫描
-- 登录后拉取权限集合，路由守卫与菜单按权限过滤
+- 登录后拉取 `/me` 的 `roleList`、`menuList`，路由守卫与侧栏已按可见页面过滤
+- 页面上的新增、编辑、删除、绑定等按钮尚未按 `BUTTON` 菜单显隐。没有对应按钮权限时，接口仍由后端返回 403
 
 ### 5. 可与上述并行的补齐项
 
@@ -558,7 +562,7 @@ knife4j / springdoc 看代码上的注解。Apifox 只维护一份导入文件�
 - 密钥、数据库密码不进仓库；本地配置用 `application-local.yml` 或环境变量
 - 问答与请求权限用中文；代码注释保持简洁，仅解释非显而易见的逻辑
 - **不要加回 Flyway。** 表结构只维护在 `data_table/`，由人工执行。阶段 7b 的表和菜单、权限角色、用户管理接口已经落地。不要再加权限点表。接口级校验已按每次现查库落地，不要先上权限缓存
-- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。2026-12-23 起 7b 已完成，7c 代码已落地：接口权限过滤器、路径 pattern 匹配、`SUPER_ADMIN` 跳过授权、`SecurityConfig` 放行收紧。前端菜单尚未按权限过滤
+- 进度基线：阶段 0–6 已验收；阶段 7a 代码已落地、未单独验收。2026-11-12 已移除 Flyway。2026-12-23 起 7b 已完成，7c 代码已落地：接口权限过滤器、路径 pattern 匹配、`SUPER_ADMIN` 跳过授权、`SecurityConfig` 放行收紧。2026-12-25 起 7d 代码已落地：`/me` 返回可见菜单，侧栏与后台路由按页面过滤。页面按钮尚未按 `BUTTON` 菜单显隐
 
 ---
 

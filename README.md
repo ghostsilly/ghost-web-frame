@@ -86,7 +86,7 @@ access token 有效期 6 小时（`jwt.expiration-ms: 21600000`），refresh tok
 - `POST /ghost/auth/register`：注册并登录，返回 `token` 与 `refreshToken`
 - `POST /ghost/auth/login`：登录，返回 `token` 与 `refreshToken`
 - `POST /ghost/auth/refresh`：用 `{ "refreshToken": "..." }` 换新的 access token，无需登录
-- `GET /ghost/auth/me`：当前用户，请求头 `Authorization: Bearer <token>`
+- `GET /ghost/auth/me`：当前用户，请求头 `Authorization: Bearer <token>`。返回 `id`、`nickname`、`username`、`role`、`roleList`、`menuList`。`menuList` 是当前用户可见菜单树
 - `POST /ghost/auth/logout`：确认已登录后返回成功，**不吊销 JWT**——已签发的票在过期前仍然可用
 
 接口资源（`modules/api`），需登录：
@@ -99,8 +99,8 @@ access token 有效期 6 小时（`jwt.expiration-ms: 21600000`），refresh tok
 
 - `GET /ghost/user/page`：分页查询用户。参数走 Query（`pageNum`、`pageSize`、`username`、`nickname`、`status`），不是 JSON Body。返回 `PageResult`（`current`、`size`、`total`、`pages`、`records`）
 - `GET /ghost/user/get/{userId}`：用户详情。返回 `UserVO`，含 `remark`、`userBindRoleDTOList`（`roleId`、`roleCode`、`roleName`）
-- `POST /ghost/user/add`：新增用户。请求体是 `NewUserDTO`（`nickName`、`username`、`role`、`status`、`remark`、`userBindRoleDTOList`）。密码由后端写成 `123456`。若同名用户已逻辑删除，则恢复该行。成功时 `data` 为「新增成功」
-- `PUT /ghost/user/update`：更新用户。请求体同样是 `NewUserDTO`，必须带 `id`。不改密码。按 `userBindRoleDTOList` 同步角色。成功时 `data` 为「更新成功」
+- `POST /ghost/user/add`：新增用户。请求体是 `NewUserDTO`（`nickName`、`username`、`role`、`status`、`remark`、`userBindRoleDTOList`）。`nickName`、`username`、`role`、`status` 必填，`username` 长度 5 到 20。密码由后端写成 `123456`。若同名用户已逻辑删除，则恢复该行。成功时 `data` 为「新增成功」
+- `PUT /ghost/user/update`：更新用户。请求体同样是 `NewUserDTO`，必须带 `id`。必填项与新增相同。不改密码。按 `userBindRoleDTOList` 同步角色。成功时 `data` 为「更新成功」
 - `DELETE /ghost/user/delete/{id}`：逻辑删除用户，并删除其角色关联。不能删除当前登录用户。成功时 `data` 为「删除成功」
 
 菜单（`modules/menu`），需登录：
@@ -140,7 +140,7 @@ npm run dev
 
 登录态放在 `localStorage`：access token 键名 `ghost-token`，refresh token 键名 `ghost-refresh-token`。access token 过期或接口返回 401 时，前端会先调 `/ghost/auth/refresh`，再重放原来的请求。未登录访问首页会跳到登录页。
 
-前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出。侧栏有「首页」，以及「系统管理」下的「用户管理」（`/admin/users`）、「角色管理」（`/admin/roles`）、「菜单管理」（`/admin/menus`）和「功能管理」（`/admin/api-resources`）。这些页面没有单独的页头标题，筛选栏直接放在内容区。用户管理可按用户名、昵称、状态筛选并分页，可新增、编辑、查看详情、删除；新增和编辑弹窗左侧是用户字段，右侧勾选权限角色，新增初始密码为 `123456`。删除前会确认，不能删除当前登录用户。角色管理按名称分页，新增和编辑弹窗左侧是角色字段，右侧用菜单树做授权。菜单管理按名称查询后在页面上组成树，功能弹窗可以绑定和解绑接口。功能管理可按路径、方法、模块筛选并分页，扫描按钮在筛选栏下方。业务失败时提示 `Response.message`；`code` 为 500 且内容是框架原文时，唯一键冲突显示「数据已存在」，其余显示「服务器错误」。窗口窄于 768px 时侧栏默认收起。`ADMIN` 与 `SUPER_ADMIN` 登录后进入 `/admin`，普通用户进入首页。前端侧栏和路由尚未按权限过滤。后端已按权限拦截接口，没有授权时提示「没有访问该接口的权限」。
+前端使用 Element Plus，组件按需自动导入，模板里直接写 `el-*`。页面有登录、注册、首页，以及 `/admin` 管理后台。管理后台顶栏有折叠侧栏、返回前台和登出。侧栏按 `/me` 返回的可见菜单渲染，常见项是「首页」，以及「系统管理」下的「用户管理」（`/admin/users`）、「角色管理」（`/admin/roles`）、「菜单管理」（`/admin/menus`）和「功能管理」（`/admin/api-resources`）。没有对应页面权限时，侧栏不显示该项，直接访问该路由会落到第一个有权限的后台页；一个后台页面都没有则回首页。这些页面没有单独的页头标题，筛选栏直接放在内容区。用户管理可按用户名、昵称、状态筛选并分页，可新增、编辑、查看详情、删除；新增和编辑弹窗左侧是用户字段，右侧勾选权限角色，新增初始密码为 `123456`。删除前会确认，不能删除当前登录用户。角色管理按名称分页，新增和编辑弹窗左侧是角色字段，右侧用菜单树做授权。菜单管理按名称查询后在页面上组成树，功能弹窗可以绑定和解绑接口。功能管理可按路径、方法、模块筛选并分页，扫描按钮在筛选栏下方。业务失败时提示 `Response.message`；`code` 为 500 且内容是框架原文时，唯一键冲突显示「数据已存在」，其余显示「服务器错误」。窗口窄于 768px 时侧栏默认收起。有后台页面权限的人登录后进入 `/admin`，否则进入首页。页面上的新增、编辑、删除按钮尚未按按钮菜单隐藏。后端已按权限拦截接口，没有授权时提示「没有访问该接口的权限」。
 
 管理后台的页面目录与侧栏同层：顶层菜单直接放在 `src/views/admin/`，分组菜单先建一级目录，每个菜单项再单独一个目录。
 
@@ -169,7 +169,7 @@ src/views/admin/
 2. `application-local.yml` 已填写
 3. 后端在 10560 启动
 4. 前端在 5187 启动
-5. 注册 → 登录 → 首页能看到用户信息 → 刷新页面后仍保持登录 → 登出。管理员登录后应进入 `/admin`
+5. 注册 → 登录 → 首页能看到用户信息 → 刷新页面后仍保持登录 → 登出。有后台页面权限的人登录后应进入 `/admin`
 
 ## 当前状态
 
@@ -179,7 +179,9 @@ src/views/admin/
 
 阶段 7b 已完成：菜单、菜单与接口、权限角色、角色菜单、用户角色五张表已有脚本。菜单提供列表、新增、详情、修改和删除，以及功能查询、绑定、解绑；管理后台有树形菜单页和功能弹窗。`menu` 已去掉图标字段。权限角色提供分页、保存、详情和删除，保存同时维护角色菜单；管理后台有角色管理页。用户提供分页、详情、新增、更新和删除，保存同时维护用户角色；管理后台用户页可新增、编辑、查看、删除。框架错误码在 `ErrorCode`，用户、菜单、权限角色、接口资源、接口权限各有错误码枚举。
 
-阶段 7c 代码已落地：JWT 过滤器之后按接口资源和权限角色校验，每次现查库。`SecurityConfig` 只放行 `/ghost/auth/login`、`/register`、`/refresh` 和文档页。菜单还没有按权限过滤。
+阶段 7c 代码已落地：JWT 过滤器之后按接口资源和权限角色校验，每次现查库。`SecurityConfig` 只放行 `/ghost/auth/login`、`/register`、`/refresh` 和文档页。
+
+阶段 7d 代码已落地：`GET /ghost/auth/me` 返回权限角色和可见菜单树。前端登录后拉取这份菜单，侧栏和后台路由按可见页面过滤。页面按钮尚未按按钮菜单隐藏。
 
 ## 开发约定
 
