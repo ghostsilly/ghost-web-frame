@@ -53,7 +53,6 @@ const query = reactive({
 const form = reactive(emptyForm())
 
 const dialogTitle = computed(() => (form.id ? '编辑菜单' : '新增菜单'))
-const apiTitle = computed(() => (apiMenuName.value ? `${apiMenuName.value}的功能` : '功能'))
 
 const filteredNotBindingApis = computed(() => {
   const method = apiQuery.method
@@ -590,7 +589,12 @@ onMounted(load)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="apiVisible" :title="apiTitle" width="800px">
+    <el-dialog v-model="apiVisible" width="800px">
+      <template #header>
+        <div class="api-dialog-header">
+          <div class="api-dialog-name">{{ apiMenuName || '菜单' }}</div>
+        </div>
+      </template>
       <div v-loading="apiLoading">
         <div class="api-section">
           <div class="api-section-title">已绑定（{{ bindingApis.length }}）</div>
@@ -699,8 +703,8 @@ onMounted(load)
 .menu-table,
 .api-table {
   width: 100%;
-  --el-table-row-hover-bg-color: var(--el-color-primary-light-7);
-  --el-table-current-row-bg-color: var(--el-color-primary-light-5);
+  --el-table-row-hover-bg-color: var(--el-color-primary-light-8);
+  --el-table-current-row-bg-color: var(--el-color-primary-light-7);
 }
 
 .menu-table {
@@ -737,6 +741,18 @@ onMounted(load)
 
 .cell-empty {
   color: var(--el-text-color-placeholder);
+}
+
+.api-dialog-header {
+  padding-right: 24px;
+}
+
+.api-dialog-name {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--el-text-color-primary);
+  word-break: break-all;
 }
 
 .api-section + .api-section {

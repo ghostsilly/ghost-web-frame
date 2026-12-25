@@ -12,6 +12,7 @@ import com.ghost.frame.modules.user.vo.UserPageVO;
 import com.ghost.frame.modules.user.vo.UserVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
@@ -59,8 +60,10 @@ public class UserController extends BaseController {
    * @return 添加结果
    */
   @PostMapping("/add")
-  @Operation(summary = "添加用户", description = "请求体是 NewUserDTO。密码由后端写成 123456。成功时 data 为「新增成功」")
-  public Response<String> addUser(@RequestBody NewUserDTO newUserDTO) {
+  @Operation(summary = "添加用户",
+      description = "请求体是 NewUserDTO。nickName、username、role、status 必填，"
+          + "username 长度 5 到 20。密码由后端写成 123456。成功时 data 为「新增成功」")
+  public Response<String> addUser(@Valid @RequestBody NewUserDTO newUserDTO) {
     return Response.success(userService.addUser(newUserDTO));
   }
   
@@ -70,8 +73,11 @@ public class UserController extends BaseController {
    * @return 更新结果
    */
   @PutMapping("/update")
-  @Operation(summary = "更新用户", description = "请求体是 NewUserDTO，必须带 id。不改密码。按 userBindRoleDTOList 同步角色。成功时 data 为「更新成功」")
-  public Response<String> updateUser(@RequestBody NewUserDTO newUserDTO) {
+  @Operation(summary = "更新用户",
+      description = "请求体是 NewUserDTO，必须带 id。nickName、username、role、status 必填，"
+          + "username 长度 5 到 20。不改密码。按 userBindRoleDTOList 同步角色。"
+          + "成功时 data 为「更新成功」")
+  public Response<String> updateUser(@Valid @RequestBody NewUserDTO newUserDTO) {
     return Response.success(userService.updateUser(newUserDTO));
   }
 

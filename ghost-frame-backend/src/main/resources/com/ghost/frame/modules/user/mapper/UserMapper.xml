@@ -68,7 +68,7 @@
             <if test="dto.nickname != null and dto.nickname != ''">
                 and nickname like CONCAT('%', #{dto.nickname}, '%')
             </if>
-            <if test="dto.status != null and dto.status != ''">
+            <if test="dto.status != null">
                 and status = #{dto.status}
             </if>
             and deleted = 0

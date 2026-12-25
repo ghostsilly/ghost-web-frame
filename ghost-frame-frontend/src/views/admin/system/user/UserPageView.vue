@@ -105,6 +105,10 @@ async function load() {
     })
     records.value = data?.records ?? []
     total.value = Number(data?.total ?? 0)
+  } catch (err) {
+    records.value = []
+    total.value = 0
+    ElMessage.error(err.message || '查询用户失败')
   } finally {
     loading.value = false
   }

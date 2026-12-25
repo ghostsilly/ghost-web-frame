@@ -378,7 +378,7 @@
                   ],
                   "oasExtensions": ""
                 },
-                "description": "需登录。请求体是 NewUserDTO。密码由后端写成 123456。用户名与未删除用户重复时失败。若同名用户已逻辑删除，则恢复该行再绑定角色。userBindRoleDTOList 写入 user_permission_role。成功时 data 为「新增成功」。",
+                "description": "需登录。请求体是 NewUserDTO。nickName、username、role、status 必填，username 长度 5 到 20。密码由后端写成 123456。用户名与未删除用户重复时失败。若同名用户已逻辑删除，则恢复该行再绑定角色。userBindRoleDTOList 写入 user_permission_role。成功时 data 为「新增成功」。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -459,7 +459,7 @@
                   ],
                   "oasExtensions": ""
                 },
-                "description": "需登录。请求体是 NewUserDTO，必须带 id。不改密码。用户名与其他用户重复时失败，含已删除行。用户不存在或已删除时失败。按 userBindRoleDTOList 差集同步角色：请求里没有的删除，多出来的插入。列表为空或未传表示清空该用户角色。用户当前没有角色时也可以更新。成功时 data 为「更新成功」。",
+                "description": "需登录。请求体是 NewUserDTO，必须带 id。nickName、username、role、status 必填，username 长度 5 到 20。不改密码。用户名与其他用户重复时失败，含已删除行。用户不存在或已删除时失败。按 userBindRoleDTOList 差集同步角色：请求里没有的删除，多出来的插入。列表为空或未传表示清空该用户角色。用户当前没有角色时也可以更新。成功时 data 为「更新成功」。",
                 "tags": [],
                 "status": "developing",
                 "serverId": "",
@@ -3493,7 +3493,7 @@
                         },
                         "username": {
                           "type": "string",
-                          "description": "用户名"
+                          "description": "用户名，长度 5 到 20"
                         },
                         "role": {
                           "description": "用户角色",
@@ -3514,7 +3514,13 @@
                             "$ref": "#/definitions/332526062"
                           }
                         }
-                      }
+                      },
+                      "required": [
+                        "nickName",
+                        "username",
+                        "role",
+                        "status"
+                      ]
                     }
                   },
                   "visibility": "INHERITED",
