@@ -26,7 +26,6 @@ const METHOD_TAG = {
 const loading = ref(false)
 const saving = ref(false)
 const records = ref([])
-const directories = ref([])
 const menuList = ref([])
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
@@ -78,16 +77,17 @@ const apiModuleOptions = computed(() => {
   return [...names].sort((a, b) => a.localeCompare(b, 'zh-CN'))
 })
 
-const parentChoices = computed(() =>
-  directories.value.filter((item) => item.id !== form.id),
-)
+const parentChoices = computed(() => {
+  const blocked = form.id ? collectDescendantIds(form.id, menuList.value) : new Set()
+  if (form.id) {
+    blocked.add(form.id)
+  }
+  return menuList.value.filter((item) => !blocked.has(item.id))
+})
 
 const nameById = computed(() => {
   const map = new Map()
-  for (const item of directories.value) {
-    map.set(item.id, item.name)
-  }
-  for (const item of records.value) {
+  for (const item of menuList.value) {
     map.set(item.id, item.name)
   }
   return map
@@ -129,11 +129,12 @@ function expandKeys(nodes, level, depth = 1, keys = []) {
 }
 
 async function expandDefault(nodes) {
-  if (expandInitialized.value) {
+  const searching = Boolean(query.menuName.trim())
+  if (expandInitialized.value && !searching) {
     return
   }
   expandInitialized.value = true
-  const keys = new Set(expandKeys(nodes, defaultExpandLevel))
+  const keys = new Set(expandKeys(nodes, searching ? 99 : defaultExpandLevel))
   await nextTick()
   const walk = (list) => {
     for (const item of list) {
@@ -202,6 +203,45 @@ function parentLabel(parentId) {
   return nameById.value.get(parentId) ?? String(parentId)
 }
 
+function parentOptionLabel(item) {
+  const parentName = parentLabel(item.parentId)
+  return parentName ? `${parentName} / ${item.name}` : item.name
+}
+
+function collectDescendantIds(rootId, list) {
+  const ids = new Set()
+  const walk = (id) => {
+    for (const item of list) {
+      if (item.parentId === id && !ids.has(item.id)) {
+        ids.add(item.id)
+        walk(item.id)
+      }
+    }
+  }
+  walk(rootId)
+  return ids
+}
+
+function filterMenusWithAncestors(list, keyword) {
+  const text = String(keyword || '').trim().toLowerCase()
+  if (!text) {
+    return list
+  }
+  const byId = new Map(list.map((item) => [item.id, item]))
+  const keep = new Set()
+  for (const item of list) {
+    if (!String(item.name || '').toLowerCase().includes(text)) {
+      continue
+    }
+    let current = item
+    while (current && !keep.has(current.id)) {
+      keep.add(current.id)
+      current = current.parentId != null ? byId.get(current.parentId) : undefined
+    }
+  }
+  return list.filter((item) => keep.has(item.id))
+}
+
 function typeTag(type) {
   if (type === 'DIR') {
     return 'info'
@@ -263,18 +303,16 @@ function toPayload() {
 
 async function loadDirectories() {
   const data = await listMenus()
-  const list = Array.isArray(data) ? data : []
-  menuList.value = list
-  directories.value = list.filter((item) => item.type === 'DIR')
+  menuList.value = Array.isArray(data) ? data : []
 }
 
 async function load() {
   loading.value = true
   try {
-    const data = await listMenus({
-      menuName: query.menuName || undefined,
-    })
-    records.value = Array.isArray(data) ? data : []
+    const data = await listMenus()
+    const list = Array.isArray(data) ? data : []
+    menuList.value = list
+    records.value = filterMenusWithAncestors(list, query.menuName)
     await expandDefault(buildMenuTree(records.value))
   } catch (err) {
     records.value = []
@@ -294,10 +332,10 @@ function reset() {
 }
 
 function ensureParentOption(row) {
-  if (!row?.id || directories.value.some((item) => item.id === row.id)) {
+  if (!row?.id || menuList.value.some((item) => item.id === row.id)) {
     return
   }
-  directories.value = [row, ...directories.value]
+  menuList.value = [row, ...menuList.value]
 }
 
 async function clearFormValidate() {
@@ -567,7 +605,7 @@ onMounted(load)
               <el-option
                 v-for="item in parentChoices"
                 :key="item.id"
-                :label="item.name"
+                :label="parentOptionLabel(item)"
                 :value="item.id"
               />
             </el-select>
